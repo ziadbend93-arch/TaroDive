@@ -1,7 +1,8 @@
 from pathlib import Path
 import re
-root = Path(__file__).resolve().parents[1] / "source"
-java = root / "app/src/main/java/app/phonedive/DiveTheme.kt"
+source = Path(__file__).resolve().parents[1] / "source"
+java = next(source.rglob("DiveTheme.kt"))
+root = java.parents[5]
 s = java.read_text()
 palette = """object DivePalette {
     // TaroDive identity: graphite, mineral slate, muted teal and warm paper.
