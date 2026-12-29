@@ -37,6 +37,15 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           chmod +x "$GRADLEW"
 
+      - name: Inspect UI structure for redesign
+        run: |
+          echo "=== Kotlin source files ==="
+          find "$PROJECT_DIR/app/src/main" -type f \( -name '*.kt' -o -name '*.xml' \) | sort
+          echo "=== Compose entry points ==="
+          grep -R -n -E '(@Composable|fun MainActivity|setContent|MaterialTheme|Scaffold|NavHost)' "$PROJECT_DIR/app/src/main/java" --include='*.kt' | head -180 || true
+          echo "=== Resource layout ==="
+          find "$PROJECT_DIR/app/src/main/res" -maxdepth 3 -type f | sort | head -160
+
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: ./gradlew --no-daemon assembleDebug
