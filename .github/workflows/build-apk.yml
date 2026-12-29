@@ -37,6 +37,13 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           chmod +x "$GRADLEW"
 
+      - name: Upload extracted source for redesign work
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaroDive-extracted-source
+          path: ${{ env.PROJECT_DIR }}/
+          retention-days: 2
+
       - name: Inspect UI structure for redesign
         run: |
           echo "=== Kotlin source files ==="
