@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "TaroDive-source-1.0.0.zip"
+      - "redesign/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
@@ -37,20 +38,24 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           chmod +x "$GRADLEW"
 
-      - name: Upload extracted source for redesign work
+      - name: Apply TaroDive visual redesign
+        run: |
+          python3 redesign/apply_redesign.py
+          echo "=== Applied brand palette and icon ==="
+          grep -n "TaroDive identity" "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt"
+          test -f "$PROJECT_DIR/app/src/main/res/drawable/ic_tarodive_mark.xml"
+
+      - name: Upload redesigned source
         uses: actions/upload-artifact@v4
         with:
-          name: TaroDive-extracted-source
+          name: TaroDive-redesigned-source
           path: ${{ env.PROJECT_DIR }}/
-          retention-days: 2
+          retention-days: 3
 
-      - name: Inspect UI structure for redesign
+      - name: Inspect redesigned UI resources
         run: |
-          echo "=== Kotlin source files ==="
-          find "$PROJECT_DIR/app/src/main" -type f \( -name '*.kt' -o -name '*.xml' \) | sort
-          echo "=== Compose entry points ==="
-          grep -R -n -E '(@Composable|fun MainActivity|setContent|MaterialTheme|Scaffold|NavHost)' "$PROJECT_DIR/app/src/main/java" --include='*.kt' | head -180 || true
-          echo "=== Resource layout ==="
+          echo "=== Updated theme and launcher ==="
+          grep -n -E 'TaroDive identity|SKY_START|CARD_FILL|buildCloudPath' "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt" | head -30
           find "$PROJECT_DIR/app/src/main/res" -maxdepth 3 -type f | sort | head -160
 
       - name: Build debug APK
@@ -60,7 +65,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TaroDive-debug-apk
+          name: TaroDive-redesigned-debug-apk
           path: |
             ${{ env.PROJECT_DIR }}/**/build/outputs/apk/**/*.apk
           if-no-files-found: error
