@@ -53,6 +53,9 @@ object Prompt {
             obs.image != null -> "Crisp screenshot attached.\n"
             else -> "No screenshot this turn (write look if needed).\n"
         })
+        if (obs.image != null) {
+            append("Visual grounding: cross-check visible text, icons, dialogs, layout and control state against the accessibility elements. Prefer a matching semantic element when available; use screenshot coordinates only for visible targets missing from the tree. If image and tree disagree or the target is ambiguous, take a fresh look instead of guessing.\n")
+        }
         append("Elements (#id role \"label\" = \"value\" (x,y) [state]):\n")
         append(obs.describe())
         append("\nRequest: ").append(task.text).append('\n')
