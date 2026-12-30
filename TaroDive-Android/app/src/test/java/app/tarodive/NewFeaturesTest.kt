@@ -20,6 +20,8 @@ class NewFeaturesTest {
         val snapped = TapTargetSnapper.snap(1080, 2400, 450f, 850f, listOf(button))
         assertEquals(500f, snapped?.first)
         assertEquals(900f, snapped?.second)
+        val nearEdge = TapTargetSnapper.snap(1080, 2400, 390f, 900f, listOf(button))
+        assertEquals(500f, nearEdge?.first)
         assertNull(TapTargetSnapper.snap(1080, 2400, 450f, 850f, listOf(canvas)))
         assertNull(TapTargetSnapper.snap(1080, 2400, 450f, 1150f, listOf(slider)))
     }
