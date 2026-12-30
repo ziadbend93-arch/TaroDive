@@ -22,11 +22,13 @@
 - Android 11 or newer
 - An account or API key for your chosen provider, which may be paid. Claude needs a local bridge.
 
-## Install (test build)
+## Install
 
-1. Open the [build page](../../actions/workflows/build-apk.yml) and pick the latest successful run.
-2. Download `TaroDive-debug-apk` under **Artifacts** and unzip it.
-3. Install the `.apk` file.
+**[Download TaroDive.apk](https://github.com/ziadbend93-arch/TaroDive/releases/latest/download/TaroDive.apk)** or see the [latest release](https://github.com/ziadbend93-arch/TaroDive/releases/latest).
+
+1. Download `TaroDive.apk` on your phone.
+2. Open the file and allow installing from this source.
+3. If an older test build is installed and the update fails, uninstall it first. This erases its settings and API keys.
 4. Turn on the TaroDive Accessibility service.
 5. Choose a provider and enter its details.
 
