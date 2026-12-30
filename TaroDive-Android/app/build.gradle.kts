@@ -11,7 +11,7 @@ fun localStr(key: String): String =
 
 android {
     buildFeatures { buildConfig = true }
-    namespace = "app.phonedive"
+    namespace = "app.tarodive"
     compileSdk = 37
     defaultConfig {
         applicationId = "com.tarodive.assistant"

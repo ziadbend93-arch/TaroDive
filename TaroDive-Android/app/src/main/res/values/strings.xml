@@ -334,7 +334,7 @@
     <string name="tile_set_up">Set up</string>
     <string name="tile_active">Active</string>
     <string name="tile_tap_to_talk">Tap to talk</string>
-    <string name="widget_ask_phonedive">Ask TaroDive</string>
+    <string name="widget_ask_tarodive">Ask TaroDive</string>
     <string name="voice_gemini_failed">Gemini transcription failed. TaroDive uses Android speech for now.</string>
     <string name="voice_mic_missing">Microphone permission is missing. Allow microphone in TaroDive.</string>
 
@@ -363,7 +363,7 @@
     <string name="skydive_opening">Opening ChatGPT sign-in for Skydive…</string>
     <string name="skydive_signed_in">Connected to Skydive</string>
     <string name="skydive_sign_in_required">Connect your ChatGPT account under Skydive in Settings first.</string>
-    <string name="skydive_note">Connects directly to OpenAI Skydive over WebRTC (same protocol as Mobile Dive). Requires a ChatGPT account with Skydive access (Pro, Business Premium, or Plus trial).</string>
+    <string name="skydive_note">Connects directly to OpenAI Skydive over WebRTC. Requires a ChatGPT account with Skydive access (Pro, Business Premium, or Plus trial).</string>
     <string name="skydive_status_connecting">Connecting to Skydive…</string>
     <string name="practice_first">Open Calculator and press 8 × 7 then equals</string>
     <string name="practice_next">Now add 4</string>

@@ -26,7 +26,7 @@
     <application android:label="@string/app_name" android:supportsRtl="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@style/Theme.PhoneDive" android:allowBackup="false"
+        android:theme="@style/Theme.TaroDive" android:allowBackup="false"
         android:networkSecurityConfig="@xml/network">
 
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
@@ -41,10 +41,10 @@
         <activity android:name=".SpeedCheckActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
 
-        <!-- Text Selection Menu ("Ask PhoneDive") from any app -->
+        <!-- Text Selection Menu ("Ask TaroDive") from any app -->
         <activity android:name=".TextActionActivity" android:exported="true"
             android:label="@string/text_action_label"
-            android:theme="@style/Theme.PhoneDive.Dialog"
+            android:theme="@style/Theme.TaroDive.Dialog"
             android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.PROCESS_TEXT"/>
@@ -72,7 +72,7 @@
         </service>
 
         <!-- Default Android Assistant (hold Power / swipe corner from anywhere) -->
-        <service android:name=".PhoneDiveVoiceInteractionService" android:exported="true"
+        <service android:name=".TaroDiveVoiceInteractionService" android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter>
@@ -80,11 +80,11 @@
             </intent-filter>
             <meta-data android:name="android.voice_interaction" android:resource="@xml/assistant"/>
         </service>
-        <service android:name=".PhoneDiveAssistSessionService" android:exported="false"
+        <service android:name=".TaroDiveAssistSessionService" android:exported="false"
             android:permission="android.permission.BIND_VOICE_INTERACTION"/>
 
         <!-- Opt-in Phone Brain: Notification Listener -->
-        <service android:name=".PhoneDiveNotificationService" android:exported="true"
+        <service android:name=".TaroDiveNotificationService" android:exported="true"
             android:label="@string/notif_service_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
@@ -93,15 +93,15 @@
         </service>
 
         <!-- Home Screen Widget -->
-        <receiver android:name=".PhoneDiveWidget" android:exported="true" android:label="@string/app_name">
+        <receiver android:name=".TaroDiveWidget" android:exported="true" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                 <action android:name="com.tarodive.assistant.WIDGET_TAP"/>
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_phonedive"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tarodive"/>
         </receiver>
 
-        <!-- PhoneDive uses ONNX Runtime only on the phone. Do not start its Microsoft usage reporting. -->
+        <!-- TaroDive uses ONNX Runtime only on the phone. Do not start its Microsoft usage reporting. -->
         <provider android:name="ai.onnxruntime.TelemetryInitializer"
             android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
             tools:node="remove"/>

@@ -334,7 +334,7 @@
     <string name="tile_set_up">إعداد</string>
     <string name="tile_active">نشط</string>
     <string name="tile_tap_to_talk">اضغط للتحدث</string>
-    <string name="widget_ask_phonedive">اسأل TaroDive</string>
+    <string name="widget_ask_tarodive">اسأل TaroDive</string>
     <string name="voice_gemini_failed">فشل التحويل الصوتي في Gemini. سيتم استخدام صوت النظام مؤقتاً.</string>
     <string name="voice_mic_missing">صلاحية الميكروفون مفقودة. اسمح بالميكروفون في TaroDive.</string>
 
@@ -363,7 +363,7 @@
     <string name="skydive_opening">جاري فتح تسجيل دخول ChatGPT لـ Skydive…</string>
     <string name="skydive_signed_in">تم الاتصال بـ Skydive</string>
     <string name="skydive_sign_in_required">اربط حساب ChatGPT ضمن خيار Skydive في الإعدادات أولاً.</string>
-    <string name="skydive_note">يتصل مباشرة بـ OpenAI Skydive عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم Skydive (Pro أو Business Premium أو تجربة Plus).</string>
+    <string name="skydive_note">يتصل مباشرة بـ OpenAI Skydive عبر WebRTC. يتطلب حساب ChatGPT يدعم Skydive (Pro أو Business Premium أو تجربة Plus).</string>
     <string name="skydive_status_connecting">جاري الاتصال بـ Skydive…</string>
     <string name="practice_first">افتح الآلة الحاسبة واضغط ٨ × ٧ ثم يساوي</string>
     <string name="practice_next">الآن أضف ٤</string>

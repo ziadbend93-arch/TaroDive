@@ -4,88 +4,30 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "TaroDive-source-1.0.0.zip"
-      - "redesign/**"
+      - "TaroDive-Android/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Extract Android project
-        run: |
-          unzip -q TaroDive-source-1.0.0.zip -d source
-          echo "Archive contents:"
-          find source -maxdepth 3 -type f | head -100
-          GRADLEW="$(find source -type f -name gradlew -print -quit)"
-          if [ -z "$GRADLEW" ]; then
-            echo "::error::No Gradle wrapper (gradlew) found in the uploaded ZIP."
-            exit 1
-          fi
-          PROJECT_DIR="$(dirname "$GRADLEW")"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          chmod +x "$GRADLEW"
-
-      - name: Install image processing dependency
-        run: python3 -m pip install --user pillow
-
-      - name: Apply TaroDive visual redesign
-        run: |
-          python3 redesign/apply_redesign.py
-          echo "=== Applied complete TaroDive reference redesign, launcher art and brand icons ==="
-          grep -n "const val SKY_TOP" "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt"
-          test -f "$PROJECT_DIR/app/src/main/res/drawable/ic_tarodive_mark.xml"
-
-      - name: Publish redesigned Android source to this branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p TaroDive-Android
-          cp -a "$PROJECT_DIR/." TaroDive-Android/
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add TaroDive-Android
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish redesigned TaroDive Android source [skip ci]"
-            git push origin "HEAD:$GITHUB_REF_NAME"
-          else
-            echo "Redesigned source is already up to date."
-          fi
-
-      - name: Upload redesigned source
-        uses: actions/upload-artifact@v4
-        with:
-          name: TaroDive-redesigned-source
-          path: ${{ env.PROJECT_DIR }}/
-          retention-days: 3
-
-      - name: Inspect redesigned UI resources
-        run: |
-          echo "=== Updated theme and launcher ==="
-          grep -n -E 'TaroDive identity|SKY_START|CARD_FILL|buildCloudPath' "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt" | head -30
-          find "$PROJECT_DIR/app/src/main/res" -maxdepth 3 -type f | sort | head -160
-
       - name: Build debug APK
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: ./gradlew --no-daemon assembleDebug
-
+        working-directory: TaroDive-Android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TaroDive-redesigned-debug-apk
-          path: |
-            ${{ env.PROJECT_DIR }}/**/build/outputs/apk/**/*.apk
+          name: TaroDive-debug-apk
+          path: TaroDive-Android/**/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
