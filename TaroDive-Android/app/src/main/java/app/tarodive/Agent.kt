@@ -845,8 +845,21 @@ class Agent(private val svc: AgentService) {
                     val madeProgress = task.log.size > prevLogSize || task.added.size > prevAddedSize || task.extraContext != prevExtra
                     if (!madeProgress) {
                         if (++noProgressTurns >= 3) {
-                            log("breaking task loop after $noProgressTurns consecutive no-progress turns")
-                            break
+                            if (task.recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
+                                task.recoveryAttempts++
+                                task.lookNext = true
+                                task.stuck++
+                                task.recoveryHint = "The last turns made no observable progress. Re-check the fresh screenshot, choose a different safe approach, and do not repeat a failed action. If the target cannot be identified, ask the user for clarification."
+                                task.log += "no observable progress; refreshing the screen and retrying (${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS)"
+                                log("breaking no-progress streak with recovery ${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS")
+                                noProgressTurns = 0
+                            } else {
+                                val message = "TaroDive could not make progress after $MAX_RECOVERY_ATTEMPTS recovery attempts."
+                                task.lastAgentMessage = message
+                                svc.overlay.agentText(message, 8000)
+                                log("task stopped after exhausting no-progress recovery")
+                                break
+                            }
                         }
                     } else {
                         noProgressTurns = 0
@@ -1004,8 +1017,10 @@ class Agent(private val svc: AgentService) {
                     continue
                 }
                 parsedCommands++
-                task.recoveryAttempts = 0
-                task.recoveryHint = null
+                if (cmd.verb !in setOf("look", "wait", "note")) {
+                    task.recoveryAttempts = 0
+                    task.recoveryHint = null
+                }
                 if (cmd.mutating) {
                     val health = svc.checkExecutionHealth(voiceRequired = voiceRequired)
                     if (health is ExecutionHealthVerdict.Paused) {
