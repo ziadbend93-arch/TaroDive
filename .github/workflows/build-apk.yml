@@ -9,7 +9,7 @@ on:
       - ".github/workflows/build-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -47,6 +47,22 @@ jobs:
           echo "=== Applied complete TaroDive reference redesign, launcher art and brand icons ==="
           grep -n "const val SKY_TOP" "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt"
           test -f "$PROJECT_DIR/app/src/main/res/drawable/ic_tarodive_mark.xml"
+
+      - name: Publish redesigned Android source to this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p TaroDive-Android
+          cp -a "$PROJECT_DIR/." TaroDive-Android/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add TaroDive-Android
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish redesigned TaroDive Android source [skip ci]"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          else
+            echo "Redesigned source is already up to date."
+          fi
 
       - name: Upload redesigned source
         uses: actions/upload-artifact@v4
