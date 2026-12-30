@@ -103,7 +103,7 @@ class Memory(context: Context) {
 
     /** Records a coarse result only; private text and field values are deliberately excluded. */
     @Synchronized fun recordActionOutcome(pkg: String, verb: String, targetLabel: String, succeeded: Boolean, uiChanged: Boolean?) {
-        if (pkg.isBlank() || verb.isBlank()) return
+        if (pkg.isBlank() || verb.isBlank() || targetLabel.isBlank()) return
         val item = JSONObject()
             .put("pkg", pkg.take(160)).put("verb", verb.take(24))
             .put("target", targetLabel.take(80)).put("ok", succeeded)
@@ -118,6 +118,7 @@ class Memory(context: Context) {
 
     /** A short hint from the latest matching experience; no model call or extra screen work. */
     @Synchronized fun actionOutcomeHint(pkg: String, verb: String, targetLabel: String): String? {
+        if (pkg.isBlank() || verb.isBlank() || targetLabel.isBlank()) return null
         val item = actionOutcomes.firstOrNull {
             it.optString("pkg") == pkg && it.optString("verb") == verb && it.optString("target") == targetLabel
         } ?: return null

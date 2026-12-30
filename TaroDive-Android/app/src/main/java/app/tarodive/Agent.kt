@@ -1037,7 +1037,9 @@ class Agent(private val svc: AgentService) {
                     break
                 }
                 if (tFirstAct == 0L) tFirstAct = SystemClock.uptimeMillis()
-                val rememberedTarget = cmd.ref?.let { current.element(it)?.label }.orEmpty()
+                val rememberedTarget = cmd.ref?.let { current.element(it)?.label }.orEmpty().ifEmpty {
+                    if (cmd.verb in setOf("tap", "long", "double")) cmd.text.orEmpty() else ""
+                }
         svc.memory.actionOutcomeHint(current.pkg, cmd.verb, rememberedTarget)?.let { hint ->
             if (hint !in task.notes) task.notes += hint
         }
@@ -1266,7 +1268,9 @@ class Agent(private val svc: AgentService) {
             svc.screen.tree(forceFresh = true)
         } else null
         val uiChanged = verification?.let { it.fingerprint != obs.fingerprint || !it.sameWindow(obs) }
-        val targetLabel = cmd.ref?.let { obs.element(it)?.label }.orEmpty()
+        val targetLabel = cmd.ref?.let { obs.element(it)?.label }.orEmpty().ifEmpty {
+            if (cmd.verb in setOf("tap", "long", "double")) cmd.text.orEmpty() else ""
+        }
         svc.memory.recordActionOutcome(obs.pkg, cmd.verb, targetLabel, out.ok, uiChanged)
         if (verification != null && out.ok && uiChanged == false) {
             task.notes += "Verification: ${cmd.verb} on \"${targetLabel.take(50)}\" reported success, but no visible UI change was observed. Do not assume the requested state changed."
