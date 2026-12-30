@@ -10,12 +10,12 @@
 
 ## Features
 
-- 🎙️ Voice or typed commands, in English and Arabic
-- 🤖 Choice of providers: Gemini Live, OpenAI Realtime, OpenRouter, ChatGPT, DeepSeek, Gemini, Claude and Skydive
-- ✅ Asks for confirmation before sensitive actions
-- 🔵 Floating pill that shows the assistant's state over any app
-- 🌗 White glass design, with a dark mode that follows your phone
-- 🧩 Home screen widget
+- Voice or typed commands, in English and Arabic
+- Choice of providers: Gemini Live, OpenAI Realtime, OpenRouter, ChatGPT, DeepSeek, Gemini, Claude and Skydive
+- Asks for confirmation before sensitive actions
+- Floating pill that shows the assistant's state over any app
+- White glass design, with a dark mode that follows your phone
+- Home screen widget
 
 ## Requirements
 
