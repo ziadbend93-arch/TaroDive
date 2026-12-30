@@ -24,7 +24,7 @@
 
 ## Install (test build)
 
-1. Open the [build page](../../actions/workflows/build-apk.yml) and pick the latest successful run on `white-glass-cleanup`.
+1. Open the [build page](../../actions/workflows/build-apk.yml) and pick the latest successful run.
 2. Download `TaroDive-debug-apk` under **Artifacts** and unzip it.
 3. Install the `.apk` file.
 4. Turn on the TaroDive Accessibility service.
@@ -36,7 +36,7 @@ The Accessibility service lets the app read your screen and tap for you. During 
 
 ## Source code
 
-The latest code is on the [`white-glass-cleanup`](../../tree/white-glass-cleanup/TaroDive-Android) branch.
+The Android project is in [`TaroDive-Android`](TaroDive-Android). Third-party notices are in [`NOTICE.md`](NOTICE.md).
 
 ## Credits
 
