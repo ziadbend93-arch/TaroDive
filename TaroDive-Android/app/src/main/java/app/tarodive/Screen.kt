@@ -84,6 +84,26 @@ class Observation(
     fun pxX(grid: Int) = (grid.coerceIn(0, 1000) * (width - 1) / 1000f)
     fun pxY(grid: Int) = (grid.coerceIn(0, 1000) * (height - 1) / 1000f)
 
+    /**
+     * Corrects small visual-coordinate errors by snapping a coordinate tap to the center
+     * of the small interactive control it actually lands inside. Large app/canvas surfaces
+     * and sliders keep their exact coordinates.
+     */
+    fun snapToInteractiveTarget(x: Float, y: Float): Pair<Float, Float>? {
+        val hit = elements.asSequence()
+            .filter { e ->
+                e.role !in setOf("text", "list", "slider") &&
+                    "disabled" !in e.flags &&
+                    e.bounds.contains(x.toInt(), y.toInt()) &&
+                    e.bounds.width() < width * 0.8f &&
+                    e.bounds.height() < height * 0.8f &&
+                    e.bounds.width().toLong() * e.bounds.height() <= width.toLong() * height * 0.30
+            }
+            .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
+            ?: return null
+        return hit.bounds.exactCenterX() to hit.bounds.exactCenterY()
+    }
+
     fun at(x: Float, y: Float) = elements.filter { it.bounds.contains(x.toInt(), y.toInt()) }
         .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
 
@@ -516,6 +536,7 @@ class Screen(private val svc: AgentService) {
             c.contains("RadioButton") -> "radio"
             c.contains("Button") -> "button"
             c.contains("Image") -> "icon"
+            c.contains("SeekBar") || c.contains("Slider") || c.contains("ProgressBar") -> "slider"
             node.isScrollable -> "list"
             c.contains("Tab") -> "tab"
             else -> "item"
