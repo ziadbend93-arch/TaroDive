@@ -13,8 +13,6 @@ class Task(val id: String, var text: String) {
     var lookNext = false
     var stuck = 0
     var extraContext: String? = null
-    var recoveryHint: String? = null
-    var recoveryAttempts: Int = 0
     var lastAgentMessage: String? = null
     var lastApp: String = ""
 }
@@ -62,9 +60,6 @@ object Prompt {
         }
         if (!task.extraContext.isNullOrBlank()) {
             append("Phone Brain context:\n").append(task.extraContext).append('\n')
-        }
-        if (!task.recoveryHint.isNullOrBlank()) {
-            append("Recovery guidance:\n").append(task.recoveryHint).append('\n')
         }
         if (task.notes.isNotEmpty()) {
             append("Notes:\n")
