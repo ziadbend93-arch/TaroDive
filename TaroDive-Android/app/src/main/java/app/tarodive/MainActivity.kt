@@ -743,7 +743,7 @@ class MainActivity : Activity() {
         }
 
     private fun launchSessionWithOptionalProjection(svc: AgentService, wantVoice: Boolean) {
-        val wantProjection = ((prefs.provider == "skydive" && prefs.skydiveSignedIn) || prefs.fastScreenCapture) &&
+        val wantProjection = ((prefs.provider == "skydive" && prefs.skydiveSignedIn) || prefs.screenShareMode == "continuous") &&
             !svc.projectionStream.isActive && svc.pendingProjectionIntent == null
         if (wantProjection) {
             val mgr = getSystemService(android.media.projection.MediaProjectionManager::class.java)
