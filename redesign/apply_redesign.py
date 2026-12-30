@@ -100,7 +100,7 @@ for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
 import base64
 from PIL import Image, ImageFilter
 
-PROJECT = next(Path("source").rglob("app/src/main/java/app/phonedive/DiveTheme.kt")).parents[5]
+PROJECT = next(Path("source").rglob("app/src/main/java/app/phonedive/DiveTheme.kt")).parents[6]
 MAIN = PROJECT / "app/src/main/java/app/phonedive/MainActivity.kt"
 THEME = PROJECT / "app/src/main/java/app/phonedive/DiveTheme.kt"
 RES = PROJECT / "app/src/main/res"
