@@ -115,11 +115,7 @@ class Executor(private val svc: AgentService) {
         if (svc.windowSerial != obs.windowSerial || svc.screen.activeWindowId() != obs.windowId) return null
         if (cmd.ref == null && cmd.nums.size == 2) {
             if (cmd.nums.any { it !in 0..1000 }) return null
-            val rawX = obs.pxX(cmd.nums[0])
-            val rawY = obs.pxY(cmd.nums[1])
-            // Prefer the center of a small interactive control when the visual point lands inside it.
-            // Keep exact coordinates for canvas/map surfaces, sliders, and other large custom views.
-            return obs.snapToInteractiveTarget(rawX, rawY) ?: (rawX to rawY)
+            return obs.pxX(cmd.nums[0]) to obs.pxY(cmd.nums[1])
         }
         val el = (if (cmd.ref != null) obs.element(cmd.ref) else obs.findByLabel(cmd.text.orEmpty())) ?: return null
         if (cmd.text != null && !el.label.trim().equals(cmd.text.trim(), true)) return null
