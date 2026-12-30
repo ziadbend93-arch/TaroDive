@@ -988,6 +988,8 @@ class Agent(private val svc: AgentService) {
         var acted = 0
         var drewInTurn = false
         var informed = false
+        var parsedCommands = 0
+        val invalidOutput = ArrayList<String>(2)
         var tFirstAct = 0L
         val serial = svc.windowSerial
         var previousBatchCmd: Cmd? = null
@@ -996,7 +998,14 @@ class Agent(private val svc: AgentService) {
         try {
             for (line in lines) {
                 val cmd = Grammar.parse(line)
-                if (cmd == null) { log("skip: $line"); continue }
+                if (cmd == null) {
+                    if (line.isNotBlank() && !line.startsWith("```") && invalidOutput.size < 2) invalidOutput += line.take(120)
+                    log("skip: $line")
+                    continue
+                }
+                parsedCommands++
+                task.recoveryAttempts = 0
+                task.recoveryHint = null
                 if (cmd.mutating) {
                     val health = svc.checkExecutionHealth(voiceRequired = voiceRequired)
                     if (health is ExecutionHealthVerdict.Paused) {
@@ -1053,6 +1062,30 @@ class Agent(private val svc: AgentService) {
             producer.cancel()
         }
 
+        if (end == End.CONTINUE && parsedCommands == 0 && acted == 0 && !informed) {
+            if (task.recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
+                task.recoveryAttempts++
+                task.lookNext = true
+                task.stuck++
+                val rejected = invalidOutput.joinToString(" | ").take(180)
+                task.recoveryHint = buildString {
+                    append("Your previous response contained no valid TaroDive command")
+                    if (rejected.isNotBlank()) append(" (unrecognized output: ").append(rejected).append(')')
+                    append(". Re-check the fresh screenshot and accessibility elements. ")
+                    append("Now output only valid TaroDive command lines. If the target is genuinely unclear, ask the user with ask \"...\"; never silently stop.")
+                }
+                task.log += "no valid command received; refreshing the screen and retrying (${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS)"
+                log("turn $n returned no valid command; recovery ${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS")
+                return@coroutineScope End.CONTINUE
+            } else {
+                val message = "TaroDive could not interpret the screen after $MAX_RECOVERY_ATTEMPTS recovery attempts."
+                task.log += "stopped: no valid command after recovery"
+                task.lastAgentMessage = message
+                svc.overlay.agentText(message, 8000)
+                log("turn $n stopped after exhausting recovery attempts")
+                return@coroutineScope End.STOPPED
+            }
+        }
         if (end == End.CONTINUE && informed && acted == 0) end = End.DONE
         if (end == End.CONTINUE && acted > 0) {
             svc.awaitIdle(quietMs = 190, maxMs = 1100)
@@ -1302,6 +1335,7 @@ class Agent(private val svc: AgentService) {
         const val TAG = "TaroDive"
         const val MAX_TURNS = 30
         const val MAX_TASK_MS = 15 * 60_000L
+        const val MAX_RECOVERY_ATTEMPTS = 2
         const val EARLY_OPEN_STABLE_MS = 300L
     }
 }
