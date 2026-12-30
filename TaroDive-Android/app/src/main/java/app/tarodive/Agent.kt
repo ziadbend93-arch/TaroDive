@@ -1201,6 +1201,35 @@ class Agent(private val svc: AgentService) {
                 }
             }
             "note" -> { task.notes += cmd.text ?: ""; return null }
+            "remember" -> {
+                val entry = cmd.text.orEmpty()
+                val split = entry.indexOf(':')
+                val key = if (split > 0) entry.substring(0, split).trim() else ""
+                val value = if (split > 0) entry.substring(split + 1).trim() else ""
+                if (!prefs.longTermMemoryEnabled) {
+                    task.log += "automatic memory skipped (disabled in settings)"
+                    return null
+                }
+                if (!svc.memory.isSafeAutoMemory(key, value)) {
+                    task.log += "automatic memory skipped (invalid or sensitive information)"
+                    return null
+                }
+                when (val decision = confirmWithUser(
+                    if (userArabic) "هل تريد حفظ هذه المعلومة في الذاكرة طويلة المدى؟\\n$key: $value"
+                    else "Save this to long-term memory?\\n$key: $value"
+                )) {
+                    ConfirmOutcome.APPROVED -> {
+                        svc.memory.setLongTermMemory(key, value)
+                        task.log += "saved long-term memory: ${Observation.quote(key)}"
+                    }
+                    ConfirmOutcome.DECLINED -> task.log += "long-term memory not saved"
+                    is ConfirmOutcome.STEERED -> {
+                        task.log += "memory save paused; user replied: ${decision.text}"
+                        task.added += decision.text
+                    }
+                }
+                return null
+            }
             "wait" -> { delay(cmd.nums.first().toLong().coerceIn(0, 3000)); task.log += cmd.raw; return null }
             "clear" -> { svc.overlay.clearMarks(); return null }
             "point" -> {
