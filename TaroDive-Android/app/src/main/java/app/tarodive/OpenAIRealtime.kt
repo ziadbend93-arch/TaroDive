@@ -726,8 +726,8 @@ class OpenAIRealtimeClient(
                         !svc.memory.isSafeAutoMemory(key, value) -> log += "memory not saved (invalid or sensitive)"
                         else -> {
                             val arabic = svc.prefs.languageMode == "ar" || (svc.prefs.languageMode == "auto" && svc.agent.userArabic)
-                            val question = if (arabic) "هل تريد حفظ هذه المعلومة في الذاكرة طويلة المدى؟\\n$key: $value"
-                                else "Save this to long-term memory?\\n$key: $value"
+                            val question = if (arabic) "هل تريد حفظ هذه المعلومة في الذاكرة طويلة المدى؟\n$key: $value"
+                                else "Save this to long-term memory?\n$key: $value"
                             if (confirmRisk("!$question")) {
                                 svc.memory.setLongTermMemory(key, value)
                                 log += "saved long-term memory: $key"
