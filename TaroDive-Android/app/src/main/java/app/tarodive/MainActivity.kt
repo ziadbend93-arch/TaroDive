@@ -2015,7 +2015,7 @@ class MainActivity : Activity() {
                     setPadding(0, dp(5f), 0, dp(5f))
                 }
                 r.addView(TextView(this).apply {
-                    text = "$" + "k: $" + "v"
+                    text = "${k}: ${v}"
                     textSize = 12.5f
                     setTextColor(textPrimary)
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
