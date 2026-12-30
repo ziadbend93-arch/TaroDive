@@ -249,7 +249,11 @@ class Agent(private val svc: AgentService) {
             return true
         }
         val task = current ?: return false
+        // Keep steering context bounded: retain the most recent user directions only.
+        if (task.added.size >= 6) task.added.removeAt(0)
         task.added += text
+        task.recoveryHint = "The user has redirected the active task. Treat the newest direction as authoritative, preserve completed work, and re-check the current screen before acting."
+        svc.voice.quiet()
         log("steer: $text")
         turnJob?.cancel(CancellationException("steer"))
         return true
@@ -427,7 +431,8 @@ class Agent(private val svc: AgentService) {
             return
         }
         if (busy) {
-            // Intentional PTT press while busy prepares to steer without blindly dropping until user speaks.
+            // Stop spoken output immediately so the user can interrupt and redirect the running task.
+            svc.voice.quiet()
             svc.voice.pttDown()
             return
         }
@@ -840,6 +845,19 @@ class Agent(private val svc: AgentService) {
                         try { job.await() } catch (e: CancellationException) {
                             if (!isActive) throw e
                             End.CONTINUE
+                        } catch (e: Exception) {
+                            // Recover from transient provider/stream failures without abandoning the task.
+                            if (task.recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
+                                task.recoveryAttempts++
+                                task.lookNext = true
+                                task.stuck++
+                                task.recoveryHint = "The previous model turn failed (${e.javaClass.simpleName}). Re-read the fresh screen and continue with a different safe approach. Do not repeat an action unless its result is verified."
+                                task.log += "turn failed; retrying with fresh screen (${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS)"
+                                log("turn exception recovery ${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS: ${e.message}")
+                                End.CONTINUE
+                            } else {
+                                throw e
+                            }
                         } finally {
                             if (turnJob === job) turnJob = null
                         }
