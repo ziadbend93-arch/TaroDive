@@ -19,7 +19,7 @@
 
 ## Requirements
 
-- Android 11 or newer
+- Android 11 or later
 - An account or API key for your chosen provider, which may be paid. Claude needs a local bridge.
 
 ## Install
