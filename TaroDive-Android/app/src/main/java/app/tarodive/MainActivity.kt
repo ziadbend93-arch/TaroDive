@@ -629,6 +629,18 @@ class MainActivity : Activity() {
         advancedBody.addView(longTermCard)
 
         settingsPage.addView(advancedBody)
+
+        settingsPage.addView(sectionLabel(getString(R.string.section_about)), lp(top = 18, bottom = 8))
+        val aboutCard = card()
+        aboutCard.addView(mutedText(getString(R.string.about_phonedive_credit)), lp(bottom = 8))
+        aboutCard.addView(setupLink(getString(R.string.about_phonedive_author_link)) {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://omartamimi.com")))
+        }, lp(bottom = 4))
+        aboutCard.addView(setupLink(getString(R.string.about_phonedive_repo_link)) {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tamtom/phonedive")))
+        })
+        settingsPage.addView(aboutCard, lp(bottom = 8))
+
         settingsPage.addView(setupLink(getString(R.string.update_check, BuildConfig.VERSION_NAME)) { checkForUpdate(asked = true) }, lp(top = 14))
         root.addView(settingsPage)
 

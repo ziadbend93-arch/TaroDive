@@ -452,4 +452,8 @@
     <string name="toast_freellmapi_saved">تم حفظ إعدادات FreeLLMAPI</string>
     <string name="err_freellmapi_url">أدخل رابط خادم صالحاً يبدأ بـ http:// أو https://</string>
     <string name="f_note_freellmapi">اتصل بخادم FreeLLMAPI بعد تشغيله. استخدم رابط /v1، والنموذج الافتراضي auto.</string>
+    <string name="section_about">حول التطبيق ونَسب العمل</string>
+    <string name="about_phonedive_credit">TaroDive مبني على PhoneDive. المؤلف الأصلي: Omar Altamimi. حقوق النشر (C) 2026 Omar Altamimi.</string>
+    <string name="about_phonedive_author_link">موقع Omar Altamimi ↗</string>
+    <string name="about_phonedive_repo_link">مستودع PhoneDive الأصلي ↗</string>
 </resources>
