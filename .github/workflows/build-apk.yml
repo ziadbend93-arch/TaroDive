@@ -38,10 +38,13 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           chmod +x "$GRADLEW"
 
+      - name: Install image processing dependency
+        run: python3 -m pip install --user pillow
+
       - name: Apply TaroDive visual redesign
         run: |
           python3 redesign/apply_redesign.py
-          echo "=== Applied brand palette and icon ==="
+          echo "=== Applied complete TaroDive reference redesign, launcher art and brand icons ==="
           grep -n "TaroDive identity" "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt"
           test -f "$PROJECT_DIR/app/src/main/res/drawable/ic_tarodive_mark.xml"
 
