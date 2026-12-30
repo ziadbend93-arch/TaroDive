@@ -2002,6 +2002,34 @@ class MainActivity : Activity() {
             })
             notesContainer.addView(r)
         }
+
+        longTermContainer.removeAllViews()
+        val longTerm = memory.allLongTermMemories()
+        if (longTerm.isEmpty()) {
+            longTermContainer.addView(mutedText(if (prefs.appLanguage == "ar") "لا توجد ذكريات محفوظة بعد." else "No saved memories yet."))
+        } else {
+            longTerm.forEach { (k, v) ->
+                val r = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(5f), 0, dp(5f))
+                }
+                r.addView(TextView(this).apply {
+                    text = "$" + "k: $" + "v"
+                    textSize = 12.5f
+                    setTextColor(textPrimary)
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                })
+                r.addView(TextView(this).apply {
+                    text = "✕"
+                    textSize = 13f
+                    setTextColor(accentRed)
+                    setPaddingRelative(dp(8f), dp(2f), dp(4f), dp(2f))
+                    setOnClickListener { memory.deleteLongTermMemory(k); renderMemory() }
+                })
+                longTermContainer.addView(r)
+            }
+        }
     }
 
     // ---- Sunlit Frosted UI Building Blocks ----
