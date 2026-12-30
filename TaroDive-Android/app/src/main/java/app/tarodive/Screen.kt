@@ -47,7 +47,7 @@ object TapTargetSnapper {
                 y > rect.bottom -> y - rect.bottom
                 else -> 0f
             }
-            return kotlin.math.hypot(dx, dy)
+            return kotlin.math.sqrt(dx * dx + dy * dy)
         }
         val target = candidates.asSequence().filter { e ->
             e.enabled && e.role !in setOf("text", "list", "slider") &&
