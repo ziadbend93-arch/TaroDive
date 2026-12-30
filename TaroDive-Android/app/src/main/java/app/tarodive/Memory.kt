@@ -153,6 +153,20 @@ class Memory(context: Context) {
         saveLongTermMemories()
     }
 
+    /** Reject secrets, sensitive personal data, and health/financial details from automatic memory. */
+    fun isSafeAutoMemory(key: String, value: String): Boolean {
+        val text = "$key $value".lowercase()
+        if (key.isBlank() || value.isBlank() || key.length > 60 || value.length > 400) return false
+        val blocked = listOf(
+            "password", "passcode", "pin code", "one-time code", "verification code", "otp",
+            "credit card", "bank account", "account number", "private key", "api key", "secret",
+            "diagnosis", "medical", "medication", "prescription", "health condition",
+            "كلمة المرور", "رمز المرور", "رمز التحقق", "رمز سري", "بطاقة بنكية", "حساب بنكي",
+            "مرض", "تشخيص", "دواء", "علاج", "وصفة طبية"
+        )
+        return blocked.none { it in text }
+    }
+
     /** Compact context for all providers; the user can review and delete every saved item in Settings. */
     @Synchronized fun longTermPrompt(): String {
         if (longTermMemories.isEmpty()) return ""
