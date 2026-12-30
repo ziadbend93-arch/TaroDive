@@ -491,30 +491,8 @@ class MainActivity : Activity() {
         capCard.addView(switchRow(getString(R.string.cap_som), prefs.setOfMarks) { prefs.setOfMarks = it })
         capCard.addView(switchRow(getString(R.string.cap_macro), prefs.macroReplayEnabled) { prefs.macroReplayEnabled = it })
         capCard.addView(switchRow(getString(R.string.cap_brain), prefs.phoneBrainEnabled) { prefs.phoneBrainEnabled = it })
-        capCard.addView(rowLabel(if (prefs.appLanguage == "ar") "مشاركة الشاشة" else "Screen sharing"), lp(top = 8, bottom = 6))
-        val shareModes = listOf(
-            "off" to (if (prefs.appLanguage == "ar") "إيقاف" else "Off"),
-            "on_demand" to (if (prefs.appLanguage == "ar") "عند الطلب" else "On demand"),
-            "continuous" to (if (prefs.appLanguage == "ar") "مستمرة" else "Continuous")
-        )
-        val currentShareMode = shareModes.firstOrNull { it.first == prefs.screenShareMode }?.second ?: shareModes[1].second
-        capCard.addView(pickerField(currentShareMode) {
-            AlertDialog.Builder(this, dialogTheme)
-                .setTitle(if (prefs.appLanguage == "ar") "طريقة مشاركة الشاشة" else "Screen sharing mode")
-                .setSingleChoiceItems(shareModes.map { it.second }.toTypedArray(), shareModes.indexOfFirst { it.first == prefs.screenShareMode }) { dialog, which ->
-                    dialog.dismiss()
-                    prefs.screenShareMode = shareModes[which].first
-                    Toast.makeText(this, if (prefs.screenShareMode == "continuous")
-                        (if (prefs.appLanguage == "ar") "سيطلب أندرويد إذن مشاركة الشاشة عند بدء الجلسة التالية" else "Android will ask for screen-sharing permission when the next session starts")
-                    else (if (prefs.appLanguage == "ar") "تم تحديث وضع مشاركة الشاشة" else "Screen sharing mode updated"), Toast.LENGTH_LONG).show()
-                    refresh()
-                }
-                .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
-        }, lp(bottom = 6))
-        capCard.addView(mutedText(if (prefs.appLanguage == "ar")
-            "عند الطلب: يلتقط التطبيق الشاشة عند الحاجة. مستمرة: يبقي التقاط الشاشة نشطاً خلال الجلسة بعد موافقة أندرويد. مع FreeLLMAPI تُرسل الصور عند الطلب، وليس فيديو متواصلاً إلى النموذج."
-        else "On demand captures the screen when needed. Continuous keeps Android screen capture active during the session after permission. With FreeLLMAPI, images are sent when requested—not a continuous video stream."), lp(bottom = 8))
+        capCard.addView(switchRow(getString(R.string.cap_fast_capture), prefs.fastScreenCapture) { prefs.fastScreenCapture = it })
+        capCard.addView(mutedText(getString(R.string.hint_fast_capture)), lp(bottom = 8))
         capCard.addView(setupLink(getString(R.string.test_repeat)) {
             setSettingsVisible(false, sync = false)
             repeatTap = true
@@ -755,7 +733,7 @@ class MainActivity : Activity() {
         }
 
     private fun launchSessionWithOptionalProjection(svc: AgentService, wantVoice: Boolean) {
-        val wantProjection = ((prefs.provider == "skydive" && prefs.skydiveSignedIn) || prefs.screenShareMode == "continuous") &&
+        val wantProjection = ((prefs.provider == "skydive" && prefs.skydiveSignedIn) || prefs.fastScreenCapture) &&
             !svc.projectionStream.isActive && svc.pendingProjectionIntent == null
         if (wantProjection) {
             val mgr = getSystemService(android.media.projection.MediaProjectionManager::class.java)

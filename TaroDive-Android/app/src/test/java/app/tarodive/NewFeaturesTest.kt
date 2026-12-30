@@ -10,22 +10,6 @@ import org.junit.Test
 
 class NewFeaturesTest {
 
-    // ---- Coordinate tap correction ----
-
-    @Test
-    fun visualTapSnapsToSmallInteractiveControlButNotCanvasOrSlider() {
-        val button = TapTargetCandidate(400, 800, 600, 1000, "button")
-        val canvas = TapTargetCandidate(0, 0, 1080, 2400, "item")
-        val slider = TapTargetCandidate(100, 1100, 980, 1250, "slider")
-        val snapped = TapTargetSnapper.snap(1080, 2400, 450f, 850f, listOf(button))
-        assertEquals(500f, snapped!!.first, 0.001f)
-        assertEquals(900f, snapped!!.second, 0.001f)
-        val nearEdge = TapTargetSnapper.snap(1080, 2400, 390f, 900f, listOf(button))
-        assertEquals(500f, nearEdge!!.first, 0.001f)
-        assertNull(TapTargetSnapper.snap(1080, 2400, 450f, 850f, listOf(canvas)))
-        assertNull(TapTargetSnapper.snap(1080, 2400, 450f, 1150f, listOf(slider)))
-    }
-
     // ---- Split-Screen Awareness ----
 
     @Test

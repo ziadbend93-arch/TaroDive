@@ -850,21 +850,8 @@ class Agent(private val svc: AgentService) {
                     val madeProgress = task.log.size > prevLogSize || task.added.size > prevAddedSize || task.extraContext != prevExtra
                     if (!madeProgress) {
                         if (++noProgressTurns >= 3) {
-                            if (task.recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
-                                task.recoveryAttempts++
-                                task.lookNext = true
-                                task.stuck++
-                                task.recoveryHint = "The last turns made no observable progress. Re-check the fresh screenshot, choose a different safe approach, and do not repeat a failed action. If the target cannot be identified, ask the user for clarification."
-                                task.log += "no observable progress; refreshing the screen and retrying (${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS)"
-                                log("breaking no-progress streak with recovery ${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS")
-                                noProgressTurns = 0
-                            } else {
-                                val message = "TaroDive could not make progress after $MAX_RECOVERY_ATTEMPTS recovery attempts."
-                                task.lastAgentMessage = message
-                                svc.overlay.agentText(message, 8000)
-                                log("task stopped after exhausting no-progress recovery")
-                                break
-                            }
+                            log("breaking task loop after $noProgressTurns consecutive no-progress turns")
+                            break
                         }
                     } else {
                         noProgressTurns = 0
@@ -1006,8 +993,6 @@ class Agent(private val svc: AgentService) {
         var acted = 0
         var drewInTurn = false
         var informed = false
-        var parsedCommands = 0
-        val invalidOutput = ArrayList<String>(2)
         var tFirstAct = 0L
         val serial = svc.windowSerial
         var previousBatchCmd: Cmd? = null
@@ -1016,16 +1001,7 @@ class Agent(private val svc: AgentService) {
         try {
             for (line in lines) {
                 val cmd = Grammar.parse(line)
-                if (cmd == null) {
-                    if (line.isNotBlank() && !line.startsWith("```") && invalidOutput.size < 2) invalidOutput += line.take(120)
-                    log("skip: $line")
-                    continue
-                }
-                parsedCommands++
-                if (cmd.verb !in setOf("look", "wait", "note")) {
-                    task.recoveryAttempts = 0
-                    task.recoveryHint = null
-                }
+                if (cmd == null) { log("skip: $line"); continue }
                 if (cmd.mutating) {
                     val health = svc.checkExecutionHealth(voiceRequired = voiceRequired)
                     if (health is ExecutionHealthVerdict.Paused) {
@@ -1061,7 +1037,23 @@ class Agent(private val svc: AgentService) {
                     break
                 }
                 if (tFirstAct == 0L) tFirstAct = SystemClock.uptimeMillis()
-                val result = execute(cmd, current, task)
+                val rememberedTarget = cmd.ref?.let { current.element(it)?.label }.orEmpty().ifEmpty {
+                    if (cmd.verb in setOf("tap", "long", "double")) cmd.text.orEmpty() else ""
+                }
+        svc.memory.actionOutcomeHint(current.pkg, cmd.verb, rememberedTarget)?.let { hint ->
+            if (hint !in task.notes) task.notes += hint
+        }
+        // Revalidate the observed UI immediately before target-based actions. If it drifted
+        // while the model was thinking, discard the stale target and ask the planner to look again.
+        if (cmd.verb in FINGERPRINT_GUARDED_ACTIONS) {
+            val latest = svc.screen.tree(forceFresh = true)
+            if (!latest.sameWindow(current) || latest.fingerprint != current.fingerprint) {
+                task.log += "${cmd.raw} -> skipped (screen changed after planning; refreshing target)"
+                task.lookNext = true
+                break
+            }
+        }
+        val result = execute(cmd, current, task)
                 if (result != null) { end = result; break }
                 if (cmd.mutating) {
                     acted++
@@ -1082,30 +1074,6 @@ class Agent(private val svc: AgentService) {
             producer.cancel()
         }
 
-        if (end == End.CONTINUE && parsedCommands == 0 && acted == 0 && !informed) {
-            if (task.recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
-                task.recoveryAttempts++
-                task.lookNext = true
-                task.stuck++
-                val rejected = invalidOutput.joinToString(" | ").take(180)
-                task.recoveryHint = buildString {
-                    append("Your previous response contained no valid TaroDive command")
-                    if (rejected.isNotBlank()) append(" (unrecognized output: ").append(rejected).append(')')
-                    append(". Re-check the fresh screenshot and accessibility elements. ")
-                    append("Now output only valid TaroDive command lines. If the target is genuinely unclear, ask the user with ask \"...\"; never silently stop.")
-                }
-                task.log += "no valid command received; refreshing the screen and retrying (${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS)"
-                log("turn $n returned no valid command; recovery ${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS")
-                return@coroutineScope End.CONTINUE
-            } else {
-                val message = "TaroDive could not interpret the screen after $MAX_RECOVERY_ATTEMPTS recovery attempts."
-                task.log += "stopped: no valid command after recovery"
-                task.lastAgentMessage = message
-                svc.overlay.agentText(message, 8000)
-                log("turn $n stopped after exhausting recovery attempts")
-                return@coroutineScope End.STOPPED
-            }
-        }
         if (end == End.CONTINUE && informed && acted == 0) end = End.DONE
         if (end == End.CONTINUE && acted > 0) {
             svc.awaitIdle(quietMs = 190, maxMs = 1100)
@@ -1293,6 +1261,20 @@ class Agent(private val svc: AgentService) {
         svc.overlay.detail(step(cmd, obs))
         if (cmd.verb == "scroll") lastScroll = cmd.raw
         val out = svc.executor.run(cmd, obs, allowSensitive = allowSensitive)
+        // Verify UI-facing actions with one bounded fresh tree read. Unchanged UI is not
+        // treated as proof of failure; it is reported as an unobserved state transition.
+        val verification = if (cmd.verb in VERIFY_UI_ACTIONS) {
+            svc.awaitIdle(quietMs = 120, maxMs = 500)
+            svc.screen.tree(forceFresh = true)
+        } else null
+        val uiChanged = verification?.let { it.fingerprint != obs.fingerprint || !it.sameWindow(obs) }
+        val targetLabel = cmd.ref?.let { obs.element(it)?.label }.orEmpty().ifEmpty {
+            if (cmd.verb in setOf("tap", "long", "double")) cmd.text.orEmpty() else ""
+        }
+        svc.memory.recordActionOutcome(obs.pkg, cmd.verb, targetLabel, out.ok, uiChanged)
+        if (verification != null && out.ok && uiChanged == false) {
+            task.notes += "Verification: ${cmd.verb} on \"${targetLabel.take(50)}\" reported success, but no visible UI change was observed. Do not assume the requested state changed."
+        }
         task.log += "${cmd.raw} -> ${out.note}"
         lastTaskSummary = "${cmd.raw} -> ${out.note}"
         if (out.ok) {
@@ -1382,9 +1364,10 @@ class Agent(private val svc: AgentService) {
 
     companion object {
         const val TAG = "TaroDive"
+        private val FINGERPRINT_GUARDED_ACTIONS = setOf("tap", "long", "double", "drag", "type", "replace", "type_enter")
+        private val VERIFY_UI_ACTIONS = setOf("tap", "long", "double", "drag", "scroll", "scroll_until", "swipe", "type", "replace", "type_enter", "hide_keyboard", "back", "home")
         const val MAX_TURNS = 30
         const val MAX_TASK_MS = 15 * 60_000L
-        const val MAX_RECOVERY_ATTEMPTS = 2
         const val EARLY_OPEN_STABLE_MS = 300L
     }
 }
