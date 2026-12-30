@@ -61,6 +61,11 @@ class Agent(private val svc: AgentService) {
     private var lastTaskSummary: String = ""
     private val conversation = ConversationMemory()
 
+    private fun conversationContext(): String {
+        val persistent = if (prefs.longTermMemoryEnabled) svc.memory.longTermPrompt() else ""
+        return listOf(conversation.promptBlock(), persistent).filter { it.isNotBlank() }.joinToString("\n\n")
+    }
+
     val busy get() = taskRunning && taskJob?.isActive == true
     val waiting get() = reply != null
     var userArabic = svc.prefs.languageMode == "ar"
@@ -140,7 +145,7 @@ class Agent(private val svc: AgentService) {
                 onRms = onRmsCb,
                 onMicSleep = onMicSleepCb,
                 onError = onErrCb,
-                conversationContext = { conversation.promptBlock() },
+                conversationContext = { conversationContext() },
                 onTurnRecorded = conversation::record,
             ).also { it.start() }
             return true
@@ -984,9 +989,7 @@ class Agent(private val svc: AgentService) {
         val producer = launch(Dispatchers.IO) {
             val splitter = LineSplitter()
             try {
-                val persistentContext = if (prefs.longTermMemoryEnabled) svc.memory.longTermPrompt() else ""
-                val conversationContext = listOf(conversation.promptBlock(), persistentContext).filter { it.isNotBlank() }.joinToString("\n\n")
-                p.stream(Turn(task.id, Prompt.systemPrompt(prefs.provider, prefs.languageMode, prefs.yoloMode), Prompt.turn(task, obs, n, appNote, conversationContext), obs.image, thinking = useThinking)) { chunk ->
+                p.stream(Turn(task.id, Prompt.systemPrompt(prefs.provider, prefs.languageMode, prefs.yoloMode), Prompt.turn(task, obs, n, appNote, conversationContext()), obs.image, thinking = useThinking)) { chunk ->
                     if (tFirstText == 0L) tFirstText = SystemClock.uptimeMillis()
                     splitter.feed(chunk).forEach { lines.trySend(it) }
                 }
