@@ -446,7 +446,7 @@
     <string name="about_claude">يعمل عبر جسر Claude على حاسوبك.</string>
     <string name="sheet_use">استخدم %1$s</string>
     <string name="provider_tag_local_server">خادم محلي متوافق مع OpenAI</string>
-    <string name="hint_freellmapi_url">رابط الخادم (http://127.0.0.1:3001/v1)</string>
+    <string name="hint_freellmapi_url">رابط الخادم (http://localhost:3001/v1)</string>
     <string name="hint_freellmapi_model">النموذج (auto)</string>
     <string name="hint_freellmapi_key">مفتاح API اختياري</string>
     <string name="toast_freellmapi_saved">تم حفظ إعدادات FreeLLMAPI</string>
