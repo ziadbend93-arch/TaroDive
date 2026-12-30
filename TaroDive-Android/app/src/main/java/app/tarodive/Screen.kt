@@ -36,13 +36,27 @@ data class TapTargetCandidate(val bounds: Rect, val role: String, val enabled: B
 /** Maps approximate visual taps onto small, accessible controls without hijacking canvas/map gestures. */
 object TapTargetSnapper {
     fun snap(width: Int, height: Int, x: Float, y: Float, candidates: List<TapTargetCandidate>): Pair<Float, Float>? {
+        fun distanceTo(rect: Rect): Float {
+            val dx = when {
+                x < rect.left -> rect.left - x
+                x > rect.right -> x - rect.right
+                else -> 0f
+            }
+            val dy = when {
+                y < rect.top -> rect.top - y
+                y > rect.bottom -> y - rect.bottom
+                else -> 0f
+            }
+            return kotlin.math.hypot(dx, dy)
+        }
         val target = candidates.asSequence().filter { e ->
             e.enabled && e.role !in setOf("text", "list", "slider") &&
-                e.bounds.contains(x.toInt(), y.toInt()) &&
                 e.bounds.width() < width * 0.8f &&
                 e.bounds.height() < height * 0.8f &&
-                e.bounds.width().toLong() * e.bounds.height() <= width.toLong() * height * 0.30
-        }.minByOrNull { it.bounds.width().toLong() * it.bounds.height() } ?: return null
+                e.bounds.width().toLong() * e.bounds.height() <= width.toLong() * height * 0.30 &&
+                distanceTo(e.bounds) <= 24f
+        }.minWithOrNull(compareBy<TapTargetCandidate> { distanceTo(it.bounds) }
+            .thenBy { it.bounds.width().toLong() * it.bounds.height() }) ?: return null
         return target.bounds.exactCenterX() to target.bounds.exactCenterY()
     }
 }
