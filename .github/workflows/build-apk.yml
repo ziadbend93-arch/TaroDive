@@ -45,7 +45,7 @@ jobs:
         run: |
           python3 redesign/apply_redesign.py
           echo "=== Applied complete TaroDive reference redesign, launcher art and brand icons ==="
-          grep -n "TaroDive identity" "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt"
+          grep -n "const val SKY_TOP" "$PROJECT_DIR/app/src/main/java/app/phonedive/DiveTheme.kt"
           test -f "$PROJECT_DIR/app/src/main/res/drawable/ic_tarodive_mark.xml"
 
       - name: Upload redesigned source
