@@ -80,6 +80,10 @@ class CommandsTest {
         assertEquals("screenshot", Grammar.parse("screenshot")?.verb)
         assertEquals("screenshot", Grammar.parse("take_screenshot")?.verb)
         assertEquals("screenshot", Grammar.parse("capture_screen")?.verb)
+        val remember = Grammar.parse("""remember "Preferred language: Arabic"""")
+        assertNotNull(remember)
+        assertEquals("remember", remember!!.verb)
+        assertEquals("Preferred language: Arabic", remember.text)
     }
 
     @Test

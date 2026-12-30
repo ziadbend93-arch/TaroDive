@@ -31,6 +31,40 @@ internal fun <T> List<T>.uniqueEnabledLabel(
     return exact.filter(control).ifEmpty { exact }.singleOrNull()
 }
 
+data class TapTargetCandidate(
+    val left: Int, val top: Int, val right: Int, val bottom: Int,
+    val role: String, val enabled: Boolean = true,
+)
+
+/** Pure geometry so correction policy can be unit-tested on the JVM without Android framework stubs. */
+object TapTargetSnapper {
+    fun snap(width: Int, height: Int, x: Float, y: Float, candidates: List<TapTargetCandidate>): Pair<Float, Float>? {
+        fun distanceTo(e: TapTargetCandidate): Float {
+            val dx = when {
+                x < e.left -> e.left - x
+                x > e.right -> x - e.right
+                else -> 0f
+            }
+            val dy = when {
+                y < e.top -> e.top - y
+                y > e.bottom -> y - e.bottom
+                else -> 0f
+            }
+            return kotlin.math.sqrt(dx * dx + dy * dy)
+        }
+        val target = candidates.asSequence().filter { e ->
+            val w = e.right - e.left
+            val h = e.bottom - e.top
+            e.enabled && e.role !in setOf("text", "list", "slider") &&
+                w > 0 && h > 0 && w < width * 0.8f && h < height * 0.8f &&
+                w.toLong() * h <= width.toLong() * height * 0.30 &&
+                distanceTo(e) <= 24f
+        }.minWithOrNull(compareBy<TapTargetCandidate> { distanceTo(it) }
+            .thenBy { (it.right - it.left).toLong() * (it.bottom - it.top) }) ?: return null
+        return ((target.left + target.right) / 2f) to ((target.top + target.bottom) / 2f)
+    }
+}
+
 class Element(
     val id: Int,
     val node: AccessibilityNodeInfo,
@@ -83,6 +117,19 @@ class Observation(
     fun gridY(px: Int) = (px * 1000L / height).toInt().coerceIn(0, 1000)
     fun pxX(grid: Int) = (grid.coerceIn(0, 1000) * (width - 1) / 1000f)
     fun pxY(grid: Int) = (grid.coerceIn(0, 1000) * (height - 1) / 1000f)
+
+    /**
+     * Corrects small visual-coordinate errors by snapping a coordinate tap to the center
+     * of the small interactive control it actually lands inside. Large app/canvas surfaces
+     * and sliders keep their exact coordinates.
+     */
+    fun snapToInteractiveTarget(x: Float, y: Float): Pair<Float, Float>? =
+        TapTargetSnapper.snap(width, height, x, y, elements.map {
+            TapTargetCandidate(
+                it.bounds.left, it.bounds.top, it.bounds.right, it.bounds.bottom,
+                it.role, "disabled" !in it.flags,
+            )
+        })
 
     fun at(x: Float, y: Float) = elements.filter { it.bounds.contains(x.toInt(), y.toInt()) }
         .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
@@ -516,6 +563,7 @@ class Screen(private val svc: AgentService) {
             c.contains("RadioButton") -> "radio"
             c.contains("Button") -> "button"
             c.contains("Image") -> "icon"
+            c.contains("SeekBar") || c.contains("Slider") || c.contains("ProgressBar") -> "slider"
             node.isScrollable -> "list"
             c.contains("Tab") -> "tab"
             else -> "item"

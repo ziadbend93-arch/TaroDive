@@ -61,6 +61,11 @@ class Agent(private val svc: AgentService) {
     private var lastTaskSummary: String = ""
     private val conversation = ConversationMemory()
 
+    private fun conversationContext(): String {
+        val persistent = if (prefs.longTermMemoryEnabled) svc.memory.longTermPrompt() else ""
+        return listOf(conversation.promptBlock(), persistent).filter { it.isNotBlank() }.joinToString("\n\n")
+    }
+
     val busy get() = taskRunning && taskJob?.isActive == true
     val waiting get() = reply != null
     var userArabic = svc.prefs.languageMode == "ar"
@@ -140,7 +145,7 @@ class Agent(private val svc: AgentService) {
                 onRms = onRmsCb,
                 onMicSleep = onMicSleepCb,
                 onError = onErrCb,
-                conversationContext = { conversation.promptBlock() },
+                conversationContext = { conversationContext() },
                 onTurnRecorded = conversation::record,
             ).also { it.start() }
             return true
@@ -165,7 +170,7 @@ class Agent(private val svc: AgentService) {
             onRms = onRmsCb,
             onMicSleep = onMicSleepCb,
             onError = onErrCb,
-            conversationContext = { conversation.promptBlock() },
+            conversationContext = { conversationContext() },
             onTurnRecorded = conversation::record,
         ).also { it.start() }
         return true
@@ -639,6 +644,7 @@ class Agent(private val svc: AgentService) {
         "openrouter" -> prefs.openrouterKey?.let { OpenRouterPlanner(it, prefs.openrouterModel) }
         "chatgpt" -> if (prefs.chatGptSignedIn) ChatGptPlanner(chatGptAuth, prefs.chatGptModel, prefs.chatGptEffectiveEffort(prefs.chatGptModel)) else null
         "deepseek" -> prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
+        "freellmapi" -> prefs.freeLlmApiBaseUrl.takeIf { it.isNotBlank() }?.let { FreeLlmApiPlanner(it, prefs.freeLlmApiKey.orEmpty(), prefs.freeLlmApiModel) }
         "gemini_flash", "gemini_live" -> prefs.geminiKey?.let { GeminiFlashPlanner(it, prefs.geminiFlashModel) }
         "claude" -> prefs.bridgeUrl.takeIf { it.isNotBlank() }?.let { BridgePlanner(it, prefs.claudeModel, prefs.claudeEffort) }
         else -> null
@@ -659,7 +665,7 @@ class Agent(private val svc: AgentService) {
         val bp = prefs.backupProvider
         if (bp != "off") {
             if (bp == "auto") {
-                val order = listOf("openrouter", "gemini_flash", "deepseek", "chatgpt")
+                val order = listOf("openrouter", "gemini_flash", "deepseek", "freellmapi", "chatgpt")
                 for (cand in order) {
                     if (cand == prefs.provider) continue
                     makeSinglePlanner(cand)?.let { backups += it }
@@ -790,6 +796,7 @@ class Agent(private val svc: AgentService) {
                 "chatgpt" -> uiRes.getString(R.string.err_signin_chatgpt)
                 "gemini_flash", "gemini_live" -> uiRes.getString(R.string.err_add_gemini_key)
                 "openrouter" -> uiRes.getString(R.string.err_add_openrouter_key)
+                "freellmapi" -> uiRes.getString(R.string.err_freellmapi_url)
                 else -> uiRes.getString(R.string.err_add_deepseek_key)
             }
             svc.overlay.agentText(hint, 4500)
@@ -843,8 +850,21 @@ class Agent(private val svc: AgentService) {
                     val madeProgress = task.log.size > prevLogSize || task.added.size > prevAddedSize || task.extraContext != prevExtra
                     if (!madeProgress) {
                         if (++noProgressTurns >= 3) {
-                            log("breaking task loop after $noProgressTurns consecutive no-progress turns")
-                            break
+                            if (task.recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
+                                task.recoveryAttempts++
+                                task.lookNext = true
+                                task.stuck++
+                                task.recoveryHint = "The last turns made no observable progress. Re-check the fresh screenshot, choose a different safe approach, and do not repeat a failed action. If the target cannot be identified, ask the user for clarification."
+                                task.log += "no observable progress; refreshing the screen and retrying (${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS)"
+                                log("breaking no-progress streak with recovery ${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS")
+                                noProgressTurns = 0
+                            } else {
+                                val message = "TaroDive could not make progress after $MAX_RECOVERY_ATTEMPTS recovery attempts."
+                                task.lastAgentMessage = message
+                                svc.overlay.agentText(message, 8000)
+                                log("task stopped after exhausting no-progress recovery")
+                                break
+                            }
                         }
                     } else {
                         noProgressTurns = 0
@@ -911,6 +931,7 @@ class Agent(private val svc: AgentService) {
         "openrouter" -> "OpenRouter"
         "chatgpt" -> "ChatGPT"
         "deepseek" -> "DeepSeek"
+        "freellmapi" -> "FreeLLMAPI"
         "gemini_flash" -> "Gemini Flash"
         "claude" -> "Claude"
         else -> prefs.provider
@@ -968,7 +989,7 @@ class Agent(private val svc: AgentService) {
         val producer = launch(Dispatchers.IO) {
             val splitter = LineSplitter()
             try {
-                p.stream(Turn(task.id, Prompt.systemPrompt(prefs.provider, prefs.languageMode, prefs.yoloMode), Prompt.turn(task, obs, n, appNote, conversation.promptBlock()), obs.image, thinking = useThinking)) { chunk ->
+                p.stream(Turn(task.id, Prompt.systemPrompt(prefs.provider, prefs.languageMode, prefs.yoloMode), Prompt.turn(task, obs, n, appNote, conversationContext()), obs.image, thinking = useThinking)) { chunk ->
                     if (tFirstText == 0L) tFirstText = SystemClock.uptimeMillis()
                     splitter.feed(chunk).forEach { lines.trySend(it) }
                 }
@@ -985,6 +1006,8 @@ class Agent(private val svc: AgentService) {
         var acted = 0
         var drewInTurn = false
         var informed = false
+        var parsedCommands = 0
+        val invalidOutput = ArrayList<String>(2)
         var tFirstAct = 0L
         val serial = svc.windowSerial
         var previousBatchCmd: Cmd? = null
@@ -993,7 +1016,16 @@ class Agent(private val svc: AgentService) {
         try {
             for (line in lines) {
                 val cmd = Grammar.parse(line)
-                if (cmd == null) { log("skip: $line"); continue }
+                if (cmd == null) {
+                    if (line.isNotBlank() && !line.startsWith("```") && invalidOutput.size < 2) invalidOutput += line.take(120)
+                    log("skip: $line")
+                    continue
+                }
+                parsedCommands++
+                if (cmd.verb !in setOf("look", "wait", "note")) {
+                    task.recoveryAttempts = 0
+                    task.recoveryHint = null
+                }
                 if (cmd.mutating) {
                     val health = svc.checkExecutionHealth(voiceRequired = voiceRequired)
                     if (health is ExecutionHealthVerdict.Paused) {
@@ -1050,6 +1082,30 @@ class Agent(private val svc: AgentService) {
             producer.cancel()
         }
 
+        if (end == End.CONTINUE && parsedCommands == 0 && acted == 0 && !informed) {
+            if (task.recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
+                task.recoveryAttempts++
+                task.lookNext = true
+                task.stuck++
+                val rejected = invalidOutput.joinToString(" | ").take(180)
+                task.recoveryHint = buildString {
+                    append("Your previous response contained no valid TaroDive command")
+                    if (rejected.isNotBlank()) append(" (unrecognized output: ").append(rejected).append(')')
+                    append(". Re-check the fresh screenshot and accessibility elements. ")
+                    append("Now output only valid TaroDive command lines. If the target is genuinely unclear, ask the user with ask \"...\"; never silently stop.")
+                }
+                task.log += "no valid command received; refreshing the screen and retrying (${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS)"
+                log("turn $n returned no valid command; recovery ${task.recoveryAttempts}/$MAX_RECOVERY_ATTEMPTS")
+                return@coroutineScope End.CONTINUE
+            } else {
+                val message = "TaroDive could not interpret the screen after $MAX_RECOVERY_ATTEMPTS recovery attempts."
+                task.log += "stopped: no valid command after recovery"
+                task.lastAgentMessage = message
+                svc.overlay.agentText(message, 8000)
+                log("turn $n stopped after exhausting recovery attempts")
+                return@coroutineScope End.STOPPED
+            }
+        }
         if (end == End.CONTINUE && informed && acted == 0) end = End.DONE
         if (end == End.CONTINUE && acted > 0) {
             svc.awaitIdle(quietMs = 190, maxMs = 1100)
@@ -1145,6 +1201,35 @@ class Agent(private val svc: AgentService) {
                 }
             }
             "note" -> { task.notes += cmd.text ?: ""; return null }
+            "remember" -> {
+                val entry = cmd.text.orEmpty()
+                val split = entry.indexOf(':')
+                val key = if (split > 0) entry.substring(0, split).trim() else ""
+                val value = if (split > 0) entry.substring(split + 1).trim() else ""
+                if (!prefs.longTermMemoryEnabled) {
+                    task.log += "automatic memory skipped (disabled in settings)"
+                    return null
+                }
+                if (!svc.memory.isSafeAutoMemory(key, value)) {
+                    task.log += "automatic memory skipped (invalid or sensitive information)"
+                    return null
+                }
+                when (val decision = confirmWithUser(
+                    if (userArabic) "هل تريد حفظ هذه المعلومة في الذاكرة طويلة المدى؟\n$key: $value"
+                    else "Save this to long-term memory?\n$key: $value"
+                )) {
+                    ConfirmOutcome.APPROVED -> {
+                        svc.memory.setLongTermMemory(key, value)
+                        task.log += "saved long-term memory: ${Observation.quote(key)}"
+                    }
+                    ConfirmOutcome.DECLINED -> task.log += "long-term memory not saved"
+                    is ConfirmOutcome.STEERED -> {
+                        task.log += "memory save paused; user replied: ${decision.text}"
+                        task.added += decision.text
+                    }
+                }
+                return null
+            }
             "wait" -> { delay(cmd.nums.first().toLong().coerceIn(0, 3000)); task.log += cmd.raw; return null }
             "clear" -> { svc.overlay.clearMarks(); return null }
             "point" -> {
@@ -1299,6 +1384,7 @@ class Agent(private val svc: AgentService) {
         const val TAG = "TaroDive"
         const val MAX_TURNS = 30
         const val MAX_TASK_MS = 15 * 60_000L
+        const val MAX_RECOVERY_ATTEMPTS = 2
         const val EARLY_OPEN_STABLE_MS = 300L
     }
 }

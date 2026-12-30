@@ -110,7 +110,7 @@ object Grammar {
     )
     private val stringVerbs = setOf(
         "url", "settings", "default", "maps", "navigate", "yt", "playstore", "websearch",
-        "search", "set_clip", "call", "volume", "ask", "confirm", "done", "note", "key"
+        "search", "set_clip", "call", "volume", "ask", "confirm", "done", "note", "remember", "key"
     )
     private val bullet = Regex("^(?:[-*•]+|\\d+[.)])\\s+")
     private val call = Regex("^([a-zA-Z_]+)\\((.*)\\)$")

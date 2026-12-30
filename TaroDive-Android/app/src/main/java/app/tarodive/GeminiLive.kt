@@ -768,6 +768,27 @@ class GeminiLiveClient(
                     log += "${cmd.raw} -> box drawn"
                 }
                 "clear" -> { svc.overlay.clearMarks(); log += "cleared" }
+                "remember" -> {
+                    val entry = cmd.text.orEmpty()
+                    val split = entry.indexOf(':')
+                    val key = if (split > 0) entry.substring(0, split).trim() else ""
+                    val value = if (split > 0) entry.substring(split + 1).trim() else ""
+                    when {
+                        !svc.prefs.longTermMemoryEnabled -> log += "memory not saved (disabled)"
+                        !svc.memory.isSafeAutoMemory(key, value) -> log += "memory not saved (invalid or sensitive)"
+                        else -> {
+                            val arabic = svc.prefs.languageMode == "ar" || (svc.prefs.languageMode == "auto" && svc.agent.userArabic)
+                            val question = if (arabic) "هل تريد حفظ هذه المعلومة في الذاكرة طويلة المدى؟\n$key: $value"
+                                else "Save this to long-term memory?\n$key: $value"
+                            if (confirmRisk("!$question")) {
+                                svc.memory.setLongTermMemory(key, value)
+                                log += "saved long-term memory: $key"
+                            } else {
+                                log += "long-term memory not saved"
+                            }
+                        }
+                    }
+                }
                 else -> {
                     val yolo = svc.prefs.yoloMode
                     val risk = if (yolo) null else Safety.risk(cmd, currentObs, svc)

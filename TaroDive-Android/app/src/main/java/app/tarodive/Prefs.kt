@@ -79,6 +79,10 @@ class Prefs(context: Context) {
     }
     var chatGptModelsCache: String get() = str("chatgpt_models_cache", ""); set(v) = put("chatgpt_models_cache", v)
     var deepseekModel: String get() = str("deepseek_model", "deepseek-flash"); set(v) = put("deepseek_model", v)
+    var freeLlmApiBaseUrl: String
+        get() = str("freellmapi_base_url", "http://localhost:3001/v1")
+        set(v) = put("freellmapi_base_url", v.trim().trimEnd('/'))
+    var freeLlmApiModel: String get() = str("freellmapi_model", "auto"); set(v) = put("freellmapi_model", v.trim().ifBlank { "auto" })
     var openrouterModel: String get() = str("openrouter_model", OpenRouterCatalog.DEFAULT_MODEL); set(v) = put("openrouter_model", v)
     var openrouterBackupModel: String get() = str("openrouter_backup_model", ""); set(v) = put("openrouter_backup_model", v)
     var openrouterModelsJson: String get() = str("openrouter_models_json", ""); set(v) = put("openrouter_models_json", v)
@@ -141,6 +145,14 @@ class Prefs(context: Context) {
     var teleportEnabled: Boolean get() = bool("teleport", true); set(v) = put("teleport", v)
     var macroReplayEnabled: Boolean get() = bool("macro_replay", true); set(v) = put("macro_replay", v)
     var fastScreenCapture: Boolean get() = bool("fast_screen_capture", false); set(v) = put("fast_screen_capture", v)
+    /** off | on_demand | continuous (continuous capture requires Android MediaProjection approval). */
+    var screenShareMode: String
+        get() = str("screen_share_mode", if (fastScreenCapture) "continuous" else "on_demand")
+        set(v) {
+            put("screen_share_mode", v)
+            fastScreenCapture = v == "continuous"
+        }
+    var longTermMemoryEnabled: Boolean get() = bool("long_term_memory_enabled", true); set(v) = put("long_term_memory_enabled", v)
     /** Ends a Skydive session after 2 minutes with no use. */
     var quietAutoEnd: Boolean get() = bool("quiet_auto_end", true); set(v) = put("quiet_auto_end", v)
     /** When true, skip all Yes/No confirmation dialogs and execute user commands directly. */
@@ -189,6 +201,7 @@ class Prefs(context: Context) {
             "chatgpt" -> chatGptSignedIn
             "deepseek" -> !deepseekKey.isNullOrBlank()
             "claude" -> bridgeUrl.isNotBlank()
+            "freellmapi" -> freeLlmApiBaseUrl.isNotBlank()
             else -> true
         }
 
@@ -200,6 +213,7 @@ class Prefs(context: Context) {
         "chatgpt" -> chatGptSignedIn
         "deepseek" -> !deepseekKey.isNullOrBlank()
         "claude" -> bridgeUrl.isNotBlank()
+        "freellmapi" -> freeLlmApiBaseUrl.isNotBlank()
         else -> false
     }
 
@@ -212,6 +226,7 @@ class Prefs(context: Context) {
         set(v) = setSecret("gmk", v)
     var openaiKey: String? get() = getSecret("oak"); set(v) = setSecret("oak", v)
     var openrouterKey: String? get() = getSecret("ork"); set(v) = setSecret("ork", v)
+    var freeLlmApiKey: String? get() = getSecret("flk"); set(v) = setSecret("flk", v)
     var chatGptAccessToken: String? get() = getSecret("cg_at"); set(v) = setSecret("cg_at", v)
     var chatGptRefreshToken: String? get() = getSecret("cg_rt"); set(v) = setSecret("cg_rt", v)
     var skydiveAccessToken: String? get() = getSecret("sd_at"); set(v) = setSecret("sd_at", v)

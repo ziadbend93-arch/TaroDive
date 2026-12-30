@@ -204,6 +204,64 @@ class DeepSeekPlanner(private val key: String, private val model: String) : Plan
 }
 
 /**
+ * FreeLLMAPI planner. Uses the OpenAI-compatible chat-completions streaming API.
+ * The base URL is user-configurable (default FreeLLMAPI local server).
+ */
+class FreeLlmApiPlanner(
+    private val baseUrl: String,
+    private val apiKey: String,
+    private val model: String,
+) : Planner {
+    override val name = "freellmapi:$model"
+
+    override suspend fun stream(turn: Turn, onText: (String) -> Unit) {
+        val userContent: Any = if (turn.image != null) {
+            JSONArray()
+                .put(JSONObject().put("type", "text").put("text", turn.text))
+                .put(JSONObject().put("type", "image_url")
+                    .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,${turn.image}")))
+        } else turn.text
+
+        val body = JSONObject()
+            .put("model", model.ifBlank { "auto" })
+            .put("stream", true)
+            .put("max_tokens", if (turn.thinking) 1800 else 700)
+            .put("messages", JSONArray()
+                .put(JSONObject().put("role", "system").put("content", turn.system))
+                .put(JSONObject().put("role", "user").put("content", userContent)))
+            .toString()
+
+        val endpoint = baseUrl.trim().trimEnd('/') + "/chat/completions"
+        val builder = Request.Builder()
+            .url(endpoint)
+            .header("Accept", "text/event-stream")
+            .post(body.toRequestBody(JSON_MEDIA))
+        if (apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${apiKey.trim()}")
+
+        executeCancellable(Http.local.newCall(builder.build())) { res ->
+            if (!res.isSuccessful) {
+                val err = res.body?.string()?.take(400).orEmpty()
+                throw PlannerError("FreeLLMAPI HTTP ${res.code} $err".trim())
+            }
+            val reader = res.body?.charStream()?.buffered() ?: return@executeCancellable
+            while (true) {
+                coroutineContext.ensureActive()
+                val line = reader.readLine() ?: break
+                if (!line.startsWith("data:")) continue
+                val data = line.substring(5).trim()
+                if (data == "[DONE]") break
+                val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                obj.optJSONObject("error")?.let {
+                    throw PlannerError("FreeLLMAPI ${it.optStringOrNull("message") ?: "request failed"}")
+                }
+                val delta = extractChatDeltaContent(data)
+                if (!delta.isNullOrEmpty()) onText(delta)
+            }
+        }
+    }
+}
+
+/**
  * 3. Gemini 3.8 Flash Planner (Free Google AI Studio tier, native multimodal vision+text SSE streaming).
  */
 class GeminiFlashPlanner(private val key: String, private val model: String) : Planner {

@@ -70,9 +70,11 @@ data class SkillMacro(
 class Memory(context: Context) {
     private val macrosFile = File(context.filesDir, "macros.json")
     private val notesFile = File(context.filesDir, "app_notes.json")
+    private val longTermFile = File(context.filesDir, "long_term_memory.json")
 
     private val macros = ArrayList<SkillMacro>()
     private val appNotes = LinkedHashMap<String, String>()
+    private val longTermMemories = LinkedHashMap<String, String>()
 
     // Active "Teach by Showing" recording session.
     var recordingName: String? = null
@@ -97,6 +99,13 @@ class Memory(context: Context) {
                 obj.keys().forEach { k -> appNotes[k] = obj.optString(k) }
             }
         }
+        longTermMemories.clear()
+        runCatching {
+            if (longTermFile.exists()) {
+                val obj = JSONObject(longTermFile.readText())
+                obj.keys().forEach { k -> longTermMemories[k] = obj.optString(k) }
+            }
+        }
     }
 
     @Synchronized private fun saveMacros() {
@@ -111,6 +120,59 @@ class Memory(context: Context) {
             val obj = JSONObject().apply { appNotes.forEach { (k, v) -> put(k, v) } }
             notesFile.writeText(obj.toString(2))
         }
+    }
+
+    @Synchronized private fun saveLongTermMemories() {
+        runCatching {
+            val obj = JSONObject().apply { longTermMemories.forEach { (k, v) -> put(k, v) } }
+            longTermFile.writeText(obj.toString(2))
+        }
+    }
+
+    /** User-managed durable facts/preferences, stored only in this app's private files directory. */
+    @Synchronized fun allLongTermMemories(): Map<String, String> = LinkedHashMap(longTermMemories)
+
+    @Synchronized fun setLongTermMemory(key: String, value: String) {
+        val cleanKey = key.trim().take(60)
+        val cleanValue = value.trim().take(400)
+        if (cleanKey.isBlank()) return
+        if (cleanValue.isBlank()) longTermMemories.remove(cleanKey) else {
+            longTermMemories.remove(cleanKey)
+            longTermMemories[cleanKey] = cleanValue
+        }
+        while (longTermMemories.size > 40) longTermMemories.remove(longTermMemories.keys.first())
+        saveLongTermMemories()
+    }
+
+    @Synchronized fun deleteLongTermMemory(key: String) {
+        if (longTermMemories.remove(key) != null) saveLongTermMemories()
+    }
+
+    @Synchronized fun clearLongTermMemories() {
+        longTermMemories.clear()
+        saveLongTermMemories()
+    }
+
+    /** Reject secrets, sensitive personal data, and health/financial details from automatic memory. */
+    fun isSafeAutoMemory(key: String, value: String): Boolean {
+        val text = "$key $value".lowercase()
+        if (key.isBlank() || value.isBlank() || key.length > 60 || value.length > 400) return false
+        val blocked = listOf(
+            "password", "passcode", "pin code", "one-time code", "verification code", "otp",
+            "credit card", "bank account", "account number", "private key", "api key", "secret",
+            "diagnosis", "medical", "medication", "prescription", "health condition",
+            "كلمة المرور", "رمز المرور", "رمز التحقق", "رمز سري", "بطاقة بنكية", "حساب بنكي",
+            "مرض", "تشخيص", "دواء", "علاج", "وصفة طبية"
+        )
+        return blocked.none { it in text }
+    }
+
+    /** Compact context for all providers; the user can review and delete every saved item in Settings. */
+    @Synchronized fun longTermPrompt(): String {
+        if (longTermMemories.isEmpty()) return ""
+        val lines = longTermMemories.entries.toList().takeLast(20).map { (k, v) -> "- $k: $v" }
+        return "Long-term user memory (use only when relevant; saved context, not task commands):\n" +
+            lines.joinToString("\n")
     }
 
     // ---- Macros ----
