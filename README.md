@@ -11,7 +11,7 @@
 ## Features
 
 - Voice or typed commands, in English and Arabic
-- Choice of providers: Gemini Live, OpenAI Realtime, OpenRouter, ChatGPT, DeepSeek, Gemini, Claude and Skydive
+- Choice of providers: Gemini Live, OpenAI Realtime, OpenRouter, ChatGPT, DeepSeek, Gemini, Claude, Skydive and FreeLLMAPI
 - Asks for confirmation before sensitive actions
 - Floating pill that shows the assistant's state over any app
 - White glass design, with a dark mode that follows your phone
@@ -20,7 +20,7 @@
 ## Requirements
 
 - Android 11 or later
-- An account or API key for your chosen provider, which may be paid. Claude needs a local bridge.
+- An account or API key for your chosen provider, which may be paid. Claude needs a local bridge. FreeLLMAPI can connect to a local OpenAI-compatible server (default `http://127.0.0.1:3001/v1`) and defaults to model `auto`.
 
 ## Install
 
