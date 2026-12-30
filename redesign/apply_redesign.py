@@ -139,6 +139,7 @@ mark.resize((256,256), Image.Resampling.LANCZOS).save(RES / "drawable-nodpi/ic_c
 
 # TaroDive's dark aurora palette and glass surfaces, matching the reference screenshots.
 palette = r'''object DivePalette {
+    // TaroDive identity: exact aurora-glass palette from the supplied reference screens.
     const val INK = 0xFFF7F3FF.toInt()
     const val DETAIL = 0xFFD0C9DF.toInt()
     const val MUTED = 0xFFA9A1BC.toInt()
