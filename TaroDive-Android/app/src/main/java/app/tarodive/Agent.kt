@@ -639,6 +639,7 @@ class Agent(private val svc: AgentService) {
         "openrouter" -> prefs.openrouterKey?.let { OpenRouterPlanner(it, prefs.openrouterModel) }
         "chatgpt" -> if (prefs.chatGptSignedIn) ChatGptPlanner(chatGptAuth, prefs.chatGptModel, prefs.chatGptEffectiveEffort(prefs.chatGptModel)) else null
         "deepseek" -> prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
+        "freellmapi" -> prefs.freeLlmApiBaseUrl.takeIf { it.isNotBlank() }?.let { FreeLlmApiPlanner(it, prefs.freeLlmApiKey.orEmpty(), prefs.freeLlmApiModel) }
         "gemini_flash", "gemini_live" -> prefs.geminiKey?.let { GeminiFlashPlanner(it, prefs.geminiFlashModel) }
         "claude" -> prefs.bridgeUrl.takeIf { it.isNotBlank() }?.let { BridgePlanner(it, prefs.claudeModel, prefs.claudeEffort) }
         else -> null
@@ -659,7 +660,7 @@ class Agent(private val svc: AgentService) {
         val bp = prefs.backupProvider
         if (bp != "off") {
             if (bp == "auto") {
-                val order = listOf("openrouter", "gemini_flash", "deepseek", "chatgpt")
+                val order = listOf("openrouter", "gemini_flash", "deepseek", "freellmapi", "chatgpt")
                 for (cand in order) {
                     if (cand == prefs.provider) continue
                     makeSinglePlanner(cand)?.let { backups += it }
@@ -790,6 +791,7 @@ class Agent(private val svc: AgentService) {
                 "chatgpt" -> uiRes.getString(R.string.err_signin_chatgpt)
                 "gemini_flash", "gemini_live" -> uiRes.getString(R.string.err_add_gemini_key)
                 "openrouter" -> uiRes.getString(R.string.err_add_openrouter_key)
+                "freellmapi" -> uiRes.getString(R.string.err_freellmapi_url)
                 else -> uiRes.getString(R.string.err_add_deepseek_key)
             }
             svc.overlay.agentText(hint, 4500)
@@ -911,6 +913,7 @@ class Agent(private val svc: AgentService) {
         "openrouter" -> "OpenRouter"
         "chatgpt" -> "ChatGPT"
         "deepseek" -> "DeepSeek"
+        "freellmapi" -> "FreeLLMAPI"
         "gemini_flash" -> "Gemini Flash"
         "claude" -> "Claude"
         else -> prefs.provider
