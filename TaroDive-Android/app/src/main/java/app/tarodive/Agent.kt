@@ -170,7 +170,7 @@ class Agent(private val svc: AgentService) {
             onRms = onRmsCb,
             onMicSleep = onMicSleepCb,
             onError = onErrCb,
-            conversationContext = { conversation.promptBlock() },
+            conversationContext = { conversationContext() },
             onTurnRecorded = conversation::record,
         ).also { it.start() }
         return true
