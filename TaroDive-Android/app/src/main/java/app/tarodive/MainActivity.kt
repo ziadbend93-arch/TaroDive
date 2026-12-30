@@ -105,6 +105,7 @@ class MainActivity : Activity() {
     private lateinit var ttsExtra: LinearLayout
     private lateinit var macrosContainer: LinearLayout
     private lateinit var notesContainer: LinearLayout
+    private lateinit var longTermContainer: LinearLayout
     private lateinit var advancedBody: LinearLayout
     private lateinit var advancedToggle: TextView
     private var showingSettings = false
@@ -490,8 +491,30 @@ class MainActivity : Activity() {
         capCard.addView(switchRow(getString(R.string.cap_som), prefs.setOfMarks) { prefs.setOfMarks = it })
         capCard.addView(switchRow(getString(R.string.cap_macro), prefs.macroReplayEnabled) { prefs.macroReplayEnabled = it })
         capCard.addView(switchRow(getString(R.string.cap_brain), prefs.phoneBrainEnabled) { prefs.phoneBrainEnabled = it })
-        capCard.addView(switchRow(getString(R.string.cap_fast_capture), prefs.fastScreenCapture) { prefs.fastScreenCapture = it })
-        capCard.addView(mutedText(getString(R.string.hint_fast_capture)), lp(bottom = 8))
+        capCard.addView(rowLabel(if (prefs.appLanguage == "ar") "مشاركة الشاشة" else "Screen sharing"), lp(top = 8, bottom = 6))
+        val shareModes = listOf(
+            "off" to (if (prefs.appLanguage == "ar") "إيقاف" else "Off"),
+            "on_demand" to (if (prefs.appLanguage == "ar") "عند الطلب" else "On demand"),
+            "continuous" to (if (prefs.appLanguage == "ar") "مستمرة" else "Continuous")
+        )
+        val currentShareMode = shareModes.firstOrNull { it.first == prefs.screenShareMode }?.second ?: shareModes[1].second
+        capCard.addView(pickerField(currentShareMode) {
+            AlertDialog.Builder(this, dialogTheme)
+                .setTitle(if (prefs.appLanguage == "ar") "طريقة مشاركة الشاشة" else "Screen sharing mode")
+                .setSingleChoiceItems(shareModes.map { it.second }.toTypedArray(), shareModes.indexOfFirst { it.first == prefs.screenShareMode }) { dialog, which ->
+                    dialog.dismiss()
+                    prefs.screenShareMode = shareModes[which].first
+                    Toast.makeText(this, if (prefs.screenShareMode == "continuous")
+                        (if (prefs.appLanguage == "ar") "سيطلب أندرويد إذن مشاركة الشاشة عند بدء الجلسة التالية" else "Android will ask for screen-sharing permission when the next session starts")
+                    else (if (prefs.appLanguage == "ar") "تم تحديث وضع مشاركة الشاشة" else "Screen sharing mode updated"), Toast.LENGTH_LONG).show()
+                    refresh()
+                }
+                .setNegativeButton(getString(R.string.btn_cancel), null)
+                .show()
+        }, lp(bottom = 6))
+        capCard.addView(mutedText(if (prefs.appLanguage == "ar")
+            "عند الطلب: يلتقط التطبيق الشاشة عند الحاجة. مستمرة: يبقي التقاط الشاشة نشطاً خلال الجلسة بعد موافقة أندرويد. مع FreeLLMAPI تُرسل الصور عند الطلب، وليس فيديو متواصلاً إلى النموذج."
+        else "On demand captures the screen when needed. Continuous keeps Android screen capture active during the session after permission. With FreeLLMAPI, images are sent when requested—not a continuous video stream."), lp(bottom = 8))
         capCard.addView(setupLink(getString(R.string.test_repeat)) {
             setSettingsVisible(false, sync = false)
             repeatTap = true
@@ -558,7 +581,52 @@ class MainActivity : Activity() {
         noteCard.addView(saveNoteRow, lp(bottom = 8))
         notesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         noteCard.addView(notesContainer)
-        advancedBody.addView(noteCard)
+        advancedBody.addView(noteCard, lp(bottom = 14))
+
+        // Long-term memory: explicit, user-managed items stored locally on this device.
+        val longTermCard = card()
+        longTermCard.addView(rowLabel(if (prefs.appLanguage == "ar") "الذاكرة طويلة المدى" else "Long-term memory"), lp(bottom = 6))
+        longTermCard.addView(switchRow(if (prefs.appLanguage == "ar") "استخدام الذاكرة مع النموذج" else "Use saved memory with the AI", prefs.longTermMemoryEnabled) {
+            prefs.longTermMemoryEnabled = it
+        })
+        longTermCard.addView(mutedText(if (prefs.appLanguage == "ar")
+            "تُحفظ العناصر التي تضيفها هنا محلياً على هذا الهاتف فقط. راجعها أو احذفها متى شئت."
+        else "Items added here stay in this app's private storage on this device. Review or delete them any time."), lp(bottom = 8))
+        val memoryKey = cleanInput(if (prefs.appLanguage == "ar") "العنوان (مثلاً: تفضيلاتي)" else "Memory title (e.g. preferences)", "")
+        val memoryValue = cleanInput(if (prefs.appLanguage == "ar") "المعلومة التي تريد أن يتذكرها" else "What should TaroDive remember?", "")
+        longTermCard.addView(memoryKey, lp(bottom = 6))
+        val memorySaveRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        memorySaveRow.addView(memoryValue, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8f) })
+        memorySaveRow.addView(TextView(this).apply {
+            text = if (prefs.appLanguage == "ar") "حفظ" else "Save"
+            textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+            setPadding(dp(14f), dp(10f), dp(14f), dp(10f)); background = rounded(accentBlue, 12f)
+            setOnClickListener {
+                val key = memoryKey.text.toString().trim()
+                val value = memoryValue.text.toString().trim()
+                if (key.isBlank() || value.isBlank()) {
+                    Toast.makeText(this@MainActivity, if (prefs.appLanguage == "ar") "أدخل العنوان والمعلومة" else "Enter a title and a memory", Toast.LENGTH_SHORT).show()
+                } else {
+                    memory.setLongTermMemory(key, value)
+                    memoryKey.setText(""); memoryValue.setText("")
+                    renderMemory()
+                }
+            }
+        })
+        longTermCard.addView(memorySaveRow, lp(bottom = 8))
+        longTermContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        longTermCard.addView(longTermContainer)
+        longTermCard.addView(setupLink(if (prefs.appLanguage == "ar") "مسح كل الذكريات" else "Clear all memories") {
+            AlertDialog.Builder(this, dialogTheme)
+                .setMessage(if (prefs.appLanguage == "ar") "هل تريد حذف كل عناصر الذاكرة طويلة المدى؟" else "Delete every long-term memory item?")
+                .setNegativeButton(getString(R.string.btn_cancel), null)
+                .setPositiveButton(if (prefs.appLanguage == "ar") "حذف" else "Delete") { _, _ ->
+                    memory.clearLongTermMemories()
+                    renderMemory()
+                }
+                .show()
+        }, lp(top = 6))
+        advancedBody.addView(longTermCard)
 
         settingsPage.addView(advancedBody)
         settingsPage.addView(setupLink(getString(R.string.update_check, BuildConfig.VERSION_NAME)) { checkForUpdate(asked = true) }, lp(top = 14))
