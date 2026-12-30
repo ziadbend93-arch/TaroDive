@@ -452,4 +452,8 @@
     <string name="toast_freellmapi_saved">FreeLLMAPI settings saved</string>
     <string name="err_freellmapi_url">Enter a valid server URL starting with http:// or https://</string>
     <string name="f_note_freellmapi">Connect to your running FreeLLMAPI server. Use the /v1 base URL; model defaults to auto.</string>
+    <string name="section_about">ABOUT &amp; ATTRIBUTION</string>
+    <string name="about_phonedive_credit">TaroDive is based on PhoneDive. Original author: Omar Altamimi. Copyright (C) 2026 Omar Altamimi.</string>
+    <string name="about_phonedive_author_link">Omar Altamimi website ↗</string>
+    <string name="about_phonedive_repo_link">Original PhoneDive repository ↗</string>
 </resources>
