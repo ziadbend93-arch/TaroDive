@@ -333,3 +333,56 @@ st = st.replace('<item name="android:windowLightStatusBar">true</item>','<item n
 st = st.replace('<item name="android:windowLightNavigationBar">true</item>','<item name="android:windowLightNavigationBar">false</item>')
 st = st.replace('<item name="colorSurface">#302E48</item>','<item name="colorSurface">#302E48</item>\n        <item name="colorOnSurface">#F7F3FF</item>\n        <item name="android:windowBackground">#17102F</item>')
 styles.write_text(st)
+
+
+# Final pass: ensure the page canvas itself matches the purple/pink/cyan aurora reference.
+s = THEME.read_text()
+aurora_rebuild = r'''    private fun rebuild(bounds: Rect) {
+        val w = bounds.width().toFloat().coerceAtLeast(1f)
+        val h = bounds.height().toFloat().coerceAtLeast(1f)
+        val r = min(w, h * 1.12f).coerceAtLeast(1f)
+        baseShader = LinearGradient(0f, 0f, w * .22f, h,
+            intArrayOf(0xFF17102F.toInt(),0xFF24143F.toInt(),0xFF101A34.toInt()),
+            floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
+        val calmMul = if (calm) .68f else 1f
+        fun glowColor(rgb: Int, alpha: Float): Int =
+            ((alpha*calmMul*255f).toInt().coerceIn(0,255) shl 24) or (rgb and 0x00FFFFFF)
+        bloomAzure = RadialGradient(w*.93f,h*.36f,r*.88f,
+            intArrayOf(glowColor(0xF05AAE, .48f),0x00F05AAE),null,Shader.TileMode.CLAMP)
+        bloomSun = RadialGradient(w*.03f,h*.64f,r*.82f,
+            intArrayOf(glowColor(0x8D4DCE,.40f),0x008D4DCE),null,Shader.TileMode.CLAMP)
+        bloomCyan = RadialGradient(w*.94f,h*.76f,r*.78f,
+            intArrayOf(glowColor(0x28C9D9,.46f),0x0028C9D9),null,Shader.TileMode.CLAMP)
+        bloomCoral = RadialGradient(w*.60f,h*.04f,r*.66f,
+            intArrayOf(glowColor(0xFF83B8,.34f),0x00FF83B8),null,Shader.TileMode.CLAMP)
+        lastW = bounds.width()
+        lastH = bounds.height()
+        lastCalm = calm
+    }'''
+s = re.sub(r'    private fun rebuild\(bounds: Rect\) \{.*?\n    \}', aurora_rebuild, s, count=1, flags=re.S)
+s = s.replace('w.insetsController?.setSystemBarsAppearance(flags, flags)',
+              'w.insetsController?.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)')
+THEME.write_text(s)
+
+# Keep Android-owned dialogs and permission-related windows on the same dark palette.
+(RES / "values/styles.xml").write_text('''<resources>
+    <style name="Theme.PhoneDive" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#9A6BFF</item>
+        <item name="colorOnPrimary">#F7F3FF</item>
+        <item name="colorSecondary">#57D4DB</item>
+        <item name="colorTertiary">#E0B6D0</item>
+        <item name="colorSurface">#302E48</item>
+        <item name="colorOnSurface">#F7F3FF</item>
+        <item name="android:windowBackground">#17102F</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.PhoneDive.Dialog" parent="Theme.Material3.Dark.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
+''')
