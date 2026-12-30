@@ -31,33 +31,37 @@ internal fun <T> List<T>.uniqueEnabledLabel(
     return exact.filter(control).ifEmpty { exact }.singleOrNull()
 }
 
-data class TapTargetCandidate(val bounds: Rect, val role: String, val enabled: Boolean = true)
+data class TapTargetCandidate(
+    val left: Int, val top: Int, val right: Int, val bottom: Int,
+    val role: String, val enabled: Boolean = true,
+)
 
-/** Maps approximate visual taps onto small, accessible controls without hijacking canvas/map gestures. */
+/** Pure geometry so correction policy can be unit-tested on the JVM without Android framework stubs. */
 object TapTargetSnapper {
     fun snap(width: Int, height: Int, x: Float, y: Float, candidates: List<TapTargetCandidate>): Pair<Float, Float>? {
-        fun distanceTo(rect: Rect): Float {
+        fun distanceTo(e: TapTargetCandidate): Float {
             val dx = when {
-                x < rect.left -> rect.left - x
-                x > rect.right -> x - rect.right
+                x < e.left -> e.left - x
+                x > e.right -> x - e.right
                 else -> 0f
             }
             val dy = when {
-                y < rect.top -> rect.top - y
-                y > rect.bottom -> y - rect.bottom
+                y < e.top -> e.top - y
+                y > e.bottom -> y - e.bottom
                 else -> 0f
             }
             return kotlin.math.sqrt(dx * dx + dy * dy)
         }
         val target = candidates.asSequence().filter { e ->
+            val w = e.right - e.left
+            val h = e.bottom - e.top
             e.enabled && e.role !in setOf("text", "list", "slider") &&
-                e.bounds.width() < width * 0.8f &&
-                e.bounds.height() < height * 0.8f &&
-                e.bounds.width().toLong() * e.bounds.height() <= width.toLong() * height * 0.30 &&
-                distanceTo(e.bounds) <= 24f
-        }.minWithOrNull(compareBy<TapTargetCandidate> { distanceTo(it.bounds) }
-            .thenBy { it.bounds.width().toLong() * it.bounds.height() }) ?: return null
-        return target.bounds.exactCenterX() to target.bounds.exactCenterY()
+                w > 0 && h > 0 && w < width * 0.8f && h < height * 0.8f &&
+                w.toLong() * h <= width.toLong() * height * 0.30 &&
+                distanceTo(e) <= 24f
+        }.minWithOrNull(compareBy<TapTargetCandidate> { distanceTo(it) }
+            .thenBy { (it.right - it.left).toLong() * (it.bottom - it.top) }) ?: return null
+        return ((target.left + target.right) / 2f) to ((target.top + target.bottom) / 2f)
     }
 }
 
@@ -121,7 +125,10 @@ class Observation(
      */
     fun snapToInteractiveTarget(x: Float, y: Float): Pair<Float, Float>? =
         TapTargetSnapper.snap(width, height, x, y, elements.map {
-            TapTargetCandidate(it.bounds, it.role, "disabled" !in it.flags)
+            TapTargetCandidate(
+                it.bounds.left, it.bounds.top, it.bounds.right, it.bounds.bottom,
+                it.role, "disabled" !in it.flags,
+            )
         })
 
     fun at(x: Float, y: Float) = elements.filter { it.bounds.contains(x.toInt(), y.toInt()) }
