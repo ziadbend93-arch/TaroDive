@@ -42,6 +42,12 @@ The Android project is in [`TaroDive-Android`](TaroDive-Android). Third-party no
 
 ## Credits
 
-TaroDive is based on [PhoneDive](https://github.com/tamtom/phonedive), whose design was shaped by [Freefall](https://github.com/walidboulanouar/freefall), [Joyride](https://github.com/fundotinc/joyride), [Mobile Dive](https://github.com/PallavAg/mobile-dive) and [skydive-ios](https://github.com/JuanQuenga/skydive-ios).
+TaroDive is a derivative work based on PhoneDive.
+
+Copyright (C) 2026 Omar Altamimi. Original author: [Omar Altamimi](https://omartamimi.com). Original repository: [PhoneDive](https://github.com/tamtom/phonedive).
+
+PhoneDive attribution and the original in-app About credit are preserved under the additional terms in `LICENSE`.
+
+PhoneDive's design was shaped by [Freefall](https://github.com/walidboulanouar/freefall), [Joyride](https://github.com/fundotinc/joyride), [Mobile Dive](https://github.com/PallavAg/mobile-dive) and [skydive-ios](https://github.com/JuanQuenga/skydive-ios).
 
 Bundled components: [Silero VAD](https://github.com/snakers4/silero-vad), [openWakeWord](https://github.com/dscripka/openWakeWord) and [WebRTC](https://webrtc.org/).
