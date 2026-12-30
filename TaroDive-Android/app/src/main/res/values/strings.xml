@@ -446,7 +446,7 @@
     <string name="about_claude">Runs through the Claude bridge on your computer.</string>
     <string name="sheet_use">Use %1$s</string>
     <string name="provider_tag_local_server">Local OpenAI-compatible server</string>
-    <string name="hint_freellmapi_url">Server URL (http://127.0.0.1:3001/v1)</string>
+    <string name="hint_freellmapi_url">Server URL (http://localhost:3001/v1)</string>
     <string name="hint_freellmapi_model">Model (auto)</string>
     <string name="hint_freellmapi_key">Optional API key</string>
     <string name="toast_freellmapi_saved">FreeLLMAPI settings saved</string>
