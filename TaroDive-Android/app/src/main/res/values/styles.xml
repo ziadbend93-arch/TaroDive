@@ -1,0 +1,20 @@
+<resources>
+    <style name="Theme.TaroDive" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#9A6BFF</item>
+        <item name="colorOnPrimary">#F7F3FF</item>
+        <item name="colorSecondary">#57D4DB</item>
+        <item name="colorTertiary">#E0B6D0</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#1D2038</item>
+        <item name="android:windowBackground">#FAFAFD</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.TaroDive.Dialog" parent="Theme.Material3.Light.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

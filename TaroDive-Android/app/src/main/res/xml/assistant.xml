@@ -1,0 +1,4 @@
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="app.tarodive.TaroDiveAssistSessionService"
+    android:recognitionService="app.tarodive.UnusedRecognitionService"
+    android:supportsAssist="true" />
