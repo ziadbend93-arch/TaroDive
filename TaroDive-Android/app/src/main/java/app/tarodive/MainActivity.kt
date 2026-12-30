@@ -1488,6 +1488,7 @@ class MainActivity : Activity() {
             Triple("openrouter", "OpenRouter", getString(if (prefs.openrouterKey != null) R.string.provider_tag_ready else R.string.provider_tag_100_models)),
             Triple("chatgpt", "ChatGPT", getString(if (prefs.chatGptSignedIn) R.string.provider_tag_connected else R.string.provider_tag_your_plan)),
             Triple("deepseek", "DeepSeek Flash", getString(if (prefs.deepseekKey != null) R.string.provider_tag_ready else R.string.provider_tag_api_key)),
+            Triple("freellmapi", "FreeLLMAPI", getString(R.string.provider_tag_local_server)),
             Triple("gemini_flash", "Gemini 3.8 Flash", getString(R.string.provider_tag_free_api)),
             Triple("claude", "Claude", getString(R.string.provider_tag_local_bridge)),
         )
@@ -1695,6 +1696,28 @@ class MainActivity : Activity() {
                     }
                 })
                 if (prefs.provider == "gemini_flash") addThinkingPicker()
+            }
+            "freellmapi" -> {
+                val url = cleanInput(getString(R.string.hint_freellmapi_url), prefs.freeLlmApiBaseUrl)
+                val model = cleanInput(getString(R.string.hint_freellmapi_model), prefs.freeLlmApiModel)
+                val key = cleanInput(getString(R.string.hint_freellmapi_key), "", secret = true)
+                providerConfig.addView(url, lp(bottom = 6))
+                providerConfig.addView(model, lp(bottom = 6))
+                providerConfig.addView(key, lp(bottom = 6))
+                providerConfig.addView(pillButton(getString(R.string.btn_save), accentBlue) {
+                    val endpoint = url.text.toString().trim().trimEnd('/')
+                    if (endpoint.startsWith("http://") || endpoint.startsWith("https://")) {
+                        prefs.freeLlmApiBaseUrl = endpoint
+                        prefs.freeLlmApiModel = model.text.toString().trim().ifBlank { "auto" }
+                        key.text.toString().trim().takeIf { it.isNotEmpty() }?.let { prefs.freeLlmApiKey = it }
+                        AgentService.instance?.applySettings()
+                        Toast.makeText(this, getString(R.string.toast_freellmapi_saved), Toast.LENGTH_SHORT).show()
+                        renderProviders()
+                    } else {
+                        url.error = getString(R.string.err_freellmapi_url)
+                    }
+                }, lp(bottom = 8))
+                providerConfig.addView(mutedText(getString(R.string.f_note_freellmapi)))
             }
             "deepseek" -> {
                 val key = cleanInput(getString(if (prefs.deepseekKey != null) R.string.hint_key_saved_update else R.string.hint_deepseek_key), "", secret = true)
@@ -2238,6 +2261,7 @@ class MainActivity : Activity() {
             "openrouter" to "OpenRouter",
             "gemini_flash" to "Gemini Flash",
             "deepseek" to "DeepSeek",
+            "freellmapi" to "FreeLLMAPI",
             "chatgpt" to "ChatGPT",
             "claude" to "Claude",
         )
