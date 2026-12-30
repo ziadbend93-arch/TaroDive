@@ -14,6 +14,6 @@ class AssistantsTest {
     }
 
     @Test fun everyProviderHasItsOwnId() {
-        assertEquals(8, Assistants.all.map { it.id }.toSet().size)
+        assertEquals(Assistants.all.size, Assistants.all.map { it.id }.toSet().size)
     }
 }
