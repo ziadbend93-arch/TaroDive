@@ -45,6 +45,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // A stable key, when one is given, lets each build install over the one before it.
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
         release {
             // Never package developer credentials in a distributable build.
             buildConfigField("String", "SEED_GEMINI_KEY", "\"\"")
