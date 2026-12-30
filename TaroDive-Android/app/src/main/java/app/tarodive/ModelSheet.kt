@@ -61,7 +61,7 @@ fun Activity.showChoices(anchor: View, choices: List<Choice>) {
     val width = px(if (choices.any { it.detail.isNotEmpty() }) 292f else 232f)
     val popup = PopupWindow(scroll, width, WindowManager.LayoutParams.WRAP_CONTENT, true).apply {
         // The popup casts its shadow from the outline of this background.
-        setBackgroundDrawable(diveCardDrawable(d, 24f, 0x1F1D2038, Color.WHITE))
+        setBackgroundDrawable(diveCardDrawable(d, 24f, 0x1F1D2038, DivePalette.SURFACE))
         elevation = 18f * d
         isOutsideTouchable = true
     }
@@ -156,7 +156,7 @@ class ModelSheet(
             layoutDirection = activity.window.decorView.layoutDirection
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(DivePalette.SKY_CALM_TOP, 0xFFFAFAFD.toInt(), Color.WHITE),
+                intArrayOf(DivePalette.SKY_CALM_TOP, DivePalette.SKY_SHEET, DivePalette.SURFACE),
             ).apply { val r = 32f * d; cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
             setPadding(dp(12f), dp(10f), dp(16f), dp(12f))
             addView(View(activity).apply {
@@ -199,7 +199,7 @@ class ModelSheet(
                 minimumHeight = dp(56f)
                 contentDescription = p.title
                 isSelected = open
-                if (open) background = diveCardDrawable(d, 18f, 0x556E55C9, Color.WHITE)
+                if (open) background = diveCardDrawable(d, 18f, 0x556E55C9, DivePalette.SURFACE)
                 addView(activity.iconView(p.icon, if (open || active) DivePalette.SKY_DEEP else DivePalette.DETAIL),
                     LinearLayout.LayoutParams(dp(22f), dp(22f)))
                 addView(TextView(activity).apply {
@@ -283,7 +283,7 @@ class ModelSheet(
         minimumHeight = dp(50f)
         setPadding(dp(14f), dp(9f), dp(12f), dp(9f))
         isSelected = selected
-        background = if (selected) diveCardDrawable(d, 18f, 0x666E55C9, Color.WHITE) else null
+        background = if (selected) diveCardDrawable(d, 18f, 0x666E55C9, DivePalette.SURFACE) else null
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4f) }
         val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(text(name, 15f, DivePalette.INK, bold = selected))
@@ -297,7 +297,7 @@ class ModelSheet(
     private fun addOptions() {
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = diveCardDrawable(d, 20f, 0x141D2038, Color.WHITE)
+            background = diveCardDrawable(d, 20f, 0x141D2038, DivePalette.SURFACE)
         }
         reasoning()?.let { (value, choices) ->
             card.addView(optionRow(str(R.string.label_reasoning), value) { row -> activity.showChoices(row, choices) })
@@ -402,7 +402,7 @@ class ModelSheet(
             setTextColor(DivePalette.INK)
             setHintTextColor(DivePalette.MUTED)
             setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
-            background = diveCardDrawable(d, 16f, 0x261D2038, Color.WHITE)
+            background = diveCardDrawable(d, 16f, 0x261D2038, DivePalette.SURFACE)
             maskSecret()
         }
         body.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10f) })

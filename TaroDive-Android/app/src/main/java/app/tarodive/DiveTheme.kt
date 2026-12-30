@@ -30,19 +30,31 @@ import kotlin.math.sin
  * TaroDive white-glass design system: soft aurora canvas, frosted white cards and capsule buttons.
  */
 object DivePalette {
-    // TaroDive identity: exact aurora-glass palette from the supplied reference screens.
-    const val INK = 0xFF1D2038.toInt()
-    const val DETAIL = 0xFF454A66.toInt()
-    const val MUTED = 0xFF666B85.toInt()
-    const val HAIRLINE = 0x266E55C9
-    const val SKY_TOP = 0xFFFAFAFD.toInt()
-    const val SKY_CALM_TOP = 0xFFF7F7FC.toInt()
-    const val SKY_SHEET = 0xFFF5F6FB.toInt()
-    const val CARD_FILL = 0xCCFFFFFF.toInt()
-    const val FIELD_FILL = 0xE6FFFFFF.toInt()
-    const val SKY_BLUE = 0xFF6E55C9.toInt()
-    const val SKY_START = 0xFF6E55C9.toInt()
-    const val SKY_DEEP = 0xFF28707F.toInt()
+    var dark = false
+        private set
+
+    /** Follows the phone's light or dark setting. Call before building views. */
+    fun use(context: Context) {
+        val mode = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        dark = mode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
+    val INK: Int get() = if (dark) 0xFFF7F3FF.toInt() else 0xFF1D2038.toInt()
+    val DETAIL: Int get() = if (dark) 0xFFD0C9DF.toInt() else 0xFF454A66.toInt()
+    val MUTED: Int get() = if (dark) 0xFFA9A1BC.toInt() else 0xFF666B85.toInt()
+    val HAIRLINE: Int get() = if (dark) 0x42FFFFFF.toInt() else 0x266E55C9.toInt()
+    val SKY_TOP: Int get() = if (dark) 0xFF17102F.toInt() else 0xFFFAFAFD.toInt()
+    val SKY_CALM_TOP: Int get() = if (dark) 0xFF1B1233.toInt() else 0xFFF7F7FC.toInt()
+    val SKY_SHEET: Int get() = if (dark) 0xFF101A34.toInt() else 0xFFF5F6FB.toInt()
+    val CARD_FILL: Int get() = if (dark) 0xB832304B.toInt() else 0xCCFFFFFF.toInt()
+    val FIELD_FILL: Int get() = if (dark) 0xB52B2D49.toInt() else 0xE6FFFFFF.toInt()
+    val FIELD_SOLID: Int get() = if (dark) 0xFF34324F.toInt() else 0xFFF0EDFA.toInt()
+    val SURFACE: Int get() = if (dark) 0xFF262541.toInt() else 0xFFFFFFFF.toInt()
+    val OVERLAY_FILL: Int get() = if (dark) 0xF71A1830.toInt() else 0xF7FFFFFF.toInt()
+    val EDGE: Int get() = if (dark) 0x33FFFFFF.toInt() else 0xFFFFFFFF.toInt()
+    val SKY_BLUE: Int get() = if (dark) 0xFF9A6BFF.toInt() else 0xFF6E55C9.toInt()
+    val SKY_START: Int get() = if (dark) 0xFF9A5BCE.toInt() else 0xFF6E55C9.toInt()
+    val SKY_DEEP: Int get() = if (dark) 0xFF2F93A8.toInt() else 0xFF28707F.toInt()
     const val SKY_CYAN = 0xFF58DCE5.toInt()
     const val SUN_GOLD = 0xFFE0B6D0.toInt()
     const val SUN_GLOW = 0xFFFFB6D7.toInt()
@@ -61,6 +73,7 @@ object DivePalette {
 
 /** Configures transparent sunlit edge-to-edge bars with dark status/navigation glyphs. */
 fun applyLightEdgeToEdge(activity: Activity) {
+    DivePalette.use(activity)
     val w = activity.window ?: return
     // Ensure PhoneWindow installs its DecorView before accessing insetsController (avoids NPE before setContentView).
     val decor = w.decorView
@@ -75,7 +88,8 @@ fun applyLightEdgeToEdge(activity: Activity) {
         decor.post {
             try {
                 val flags = 0
-                w.insetsController?.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
+                val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                w.insetsController?.setSystemBarsAppearance(if (DivePalette.dark) 0 else bars, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
             } catch (_: Throwable) {
             }
         }
@@ -92,7 +106,7 @@ fun View.applySkyElevation(elevationDp: Float, spotTint: Int = 0x24252D38) {
     }
 }
 
-fun diveCardDrawable(d: Float, radiusDp: Float = 24f, strokeColor: Int = Color.WHITE, fillColor: Int = DivePalette.CARD_FILL): GradientDrawable =
+fun diveCardDrawable(d: Float, radiusDp: Float = 24f, strokeColor: Int = DivePalette.EDGE, fillColor: Int = DivePalette.CARD_FILL): GradientDrawable =
     GradientDrawable().apply {
         setColor(fillColor)
         cornerRadius = radiusDp * d
@@ -143,7 +157,8 @@ class DiveSkyDrawable(var calm: Boolean = false) : Drawable() {
         val h = bounds.height().toFloat().coerceAtLeast(1f)
         val r = min(w, h * 1.12f).coerceAtLeast(1f)
         baseShader = LinearGradient(0f, 0f, w * .22f, h,
-            intArrayOf(0xFFFAFAFD.toInt(),0xFFF6F3FE.toInt(),0xFFF2FAFC.toInt()),
+            if (DivePalette.dark) intArrayOf(0xFF17102F.toInt(),0xFF24143F.toInt(),0xFF101A34.toInt())
+            else intArrayOf(0xFFFAFAFD.toInt(),0xFFF6F3FE.toInt(),0xFFF2FAFC.toInt()),
             floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
         val calmMul = if (calm) .68f else 1f
         fun glowColor(rgb: Int, alpha: Float): Int =
@@ -184,6 +199,41 @@ class DiveSkyDrawable(var calm: Boolean = false) : Drawable() {
             bloomPaint.shader = shader
             canvas.drawRect(bf, tf, rf, btm, bloomPaint)
         }
+        drawWaves(canvas, b)
+    }
+
+    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val wavePath = Path()
+    private val tick = Runnable { invalidateSelf() }
+
+    /** Two slow ribbons. The next frame is asked for only while this is drawn, so it stops with the window. */
+    private fun drawWaves(canvas: Canvas, b: Rect) {
+        val moving = ValueAnimator.areAnimatorsEnabled()
+        val t = if (moving) (android.os.SystemClock.uptimeMillis() % 24_000L) / 24_000f * (Math.PI * 2).toFloat() else 0f
+        val w = b.width().toFloat()
+        val h = b.height().toFloat()
+        val strength = if (calm) .5f else 1f
+        for (i in 0..1) {
+            val y = b.top + h * (.34f + i * .09f)
+            val amp = h * .055f
+            val shift = t + i * 2.1f
+            wavePath.reset()
+            wavePath.moveTo(b.left - w * .1f, y + sin(shift) * amp)
+            wavePath.cubicTo(
+                b.left + w * .28f, y - amp * 2f + cos(shift) * amp,
+                b.left + w * .68f, y + amp * 2f + sin(shift + 1f) * amp,
+                b.left + w * 1.1f, y - amp + cos(shift + 2f) * amp,
+            )
+            val rgb = if (i == 0) 0x8B65D9 else 0x4DBBD0
+            // Wide faint strokes under a narrow one give a soft edge without a blur filter.
+            for ((width, alpha) in arrayOf(.16f to 14, .09f to 18, .03f to 26)) {
+                wavePaint.strokeWidth = w * width
+                wavePaint.color = ((alpha * strength).toInt() shl 24) or rgb
+                canvas.drawPath(wavePath, wavePaint)
+            }
+        }
+        unscheduleSelf(tick)
+        if (moving && isVisible) scheduleSelf(tick, android.os.SystemClock.uptimeMillis() + 50L)
     }
 
     override fun setAlpha(alpha: Int) {
@@ -259,6 +309,23 @@ class DiveCloudView(context: Context) : View(context) {
     }
     private fun stopMotion() { animator?.cancel(); animator = null }
     override fun onDetachedFromWindow() { stopMotion(); super.onDetachedFromWindow() }
+    private var smooth = 0f
+    private val sphere = Paint(Paint.ANTI_ALIAS_FLAG)
+    private fun drawSphere(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        sphere.style = Paint.Style.FILL
+        sphere.shader = RadialGradient(cx - r * .25f, cy - r * .35f, r * 1.6f,
+            intArrayOf(0x40FFFFFF, 0x339A6BFF, 0x5558C6D5, 0x668B65D9),
+            floatArrayOf(0f, .35f, .72f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, sphere)
+        sphere.shader = RadialGradient(cx - r * .38f, cy - r * .46f, r * .5f,
+            intArrayOf(0xB0FFFFFF.toInt(), 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, sphere)
+        sphere.shader = null
+        sphere.style = Paint.Style.STROKE
+        sphere.strokeWidth = r * .025f
+        sphere.color = if (DivePalette.dark) 0x66FFFFFF else 0x806E55C9.toInt()
+        canvas.drawCircle(cx, cy, r, sphere)
+    }
     override fun onDraw(canvas: Canvas) {
         val side = min(width,height).toFloat() * .82f
         if (side <= 0f) return
@@ -271,6 +338,8 @@ class DiveCloudView(context: Context) : View(context) {
             intArrayOf(if (live) 0x5570DCE8 else 0x557C68D8,0x0070DCE8),
             null,Shader.TileMode.CLAMP)
         canvas.drawCircle(cx,cy,r*1.35f,glow)
+        smooth += (DiveLevel.current() - smooth) * .25f
+        if (live && !alert) drawSphere(canvas, cx, cy, r * (1f + .1f * smooth))
         if (alert) {
             wave.strokeWidth = side*.075f
             canvas.drawLine(cx,cy-r*.27f,cx,cy+r*.10f,wave)
@@ -280,7 +349,7 @@ class DiveCloudView(context: Context) : View(context) {
             val heights = floatArrayOf(.16f,.28f,.43f,.31f,.17f)
             val gap = side*.105f
             for (i in heights.indices) {
-                val mod = 1f + .16f*sin((phase*2.0+i*.72).toDouble()).toFloat()
+                val mod = .7f + .75f*smooth + .12f*sin((phase*2.0+i*.72).toDouble()).toFloat()
                 val h = r*heights[i]*mod
                 val x = cx + (i-2)*gap
                 canvas.drawLine(x,cy-h,x,cy+h,wave)
@@ -294,3 +363,22 @@ class DiveCloudView(context: Context) : View(context) {
         canvas.restore()
     }
 }
+
+/** The latest microphone level, 0 to 1. The overlay writes it and the hero emblem reads it. */
+object DiveLevel {
+    @Volatile private var value = 0f
+    @Volatile private var at = 0L
+    fun set(level: Float) { value = level; at = android.os.SystemClock.uptimeMillis() }
+    fun current(): Float = if (android.os.SystemClock.uptimeMillis() - at < 300L) value else 0f
+}
+
+/** Short fade and slide for a card that just appeared. */
+fun View.diveEnter() {
+    if (!ValueAnimator.areAnimatorsEnabled()) return
+    alpha = 0f
+    translationY = 14f * resources.displayMetrics.density
+    animate().alpha(1f).translationY(0f).setDuration(220L)
+        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+}
+
+fun View.diveTick() { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }

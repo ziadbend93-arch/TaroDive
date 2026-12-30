@@ -115,18 +115,19 @@ class MainActivity : Activity() {
     private fun dp(v: Float) = (v * d).toInt()
 
     // TaroDive AppIcon-derived white-glass palette
-    private val bgPage = DivePalette.SKY_SHEET
-    private val bgCard = DivePalette.CARD_FILL
-    private val bgField = DivePalette.FIELD_FILL
-    private val strokeSubtle = DivePalette.HAIRLINE
-    private val textPrimary = DivePalette.INK
-    private val textMuted = DivePalette.DETAIL
-    private val textHint = DivePalette.MUTED
-    private val accentBlue = DivePalette.SKY_BLUE
-    private val accentBlueDeep = DivePalette.SKY_DEEP
-    private val accentGreen = DivePalette.SEA
-    private val accentRed = DivePalette.CORAL_DEEP
-    private val dialogTheme = android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+    private val bgPage get() = DivePalette.SKY_SHEET
+    private val bgCard get() = DivePalette.CARD_FILL
+    private val bgField get() = DivePalette.FIELD_FILL
+    private val strokeSubtle get() = DivePalette.HAIRLINE
+    private val textPrimary get() = DivePalette.INK
+    private val textMuted get() = DivePalette.DETAIL
+    private val textHint get() = DivePalette.MUTED
+    private val accentBlue get() = DivePalette.SKY_BLUE
+    private val accentBlueDeep get() = DivePalette.SKY_DEEP
+    private val accentGreen get() = DivePalette.SEA
+    private val accentRed get() = DivePalette.CORAL_DEEP
+    private val dialogTheme get() = if (DivePalette.dark) android.R.style.Theme_DeviceDefault_Dialog_Alert
+        else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
 
     override fun attachBaseContext(newBase: Context) {
         val lang = Prefs(newBase).appLanguage
@@ -316,7 +317,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(20f), dp(6f), dp(6f), dp(6f))
-            background = diveCardDrawable(d, 999f, Color.WHITE, bgField)
+            background = diveCardDrawable(d, 999f, DivePalette.EDGE, bgField)
             applySkyElevation(6f)
         }
         val quickInput = EditText(this).apply {
@@ -583,12 +584,14 @@ class MainActivity : Activity() {
             insets
         }
         setContentView(frame)
+        root.diveEnter()
         setSettingsVisible(showingSettings, sync = false)
     }
 
     private fun setSettingsVisible(show: Boolean, sync: Boolean = true) {
         showingSettings = show
         skyDrawable.setCalmMode(show)
+        if (sync) (if (show) settingsPage else cockpitPage).diveEnter()
         cockpitPage.visibility = if (show) View.GONE else View.VISIBLE
         settingsPage.visibility = if (show) View.VISIBLE else View.GONE
         settingsToggleBtn.visibility = if (show) View.GONE else View.VISIBLE
@@ -1078,7 +1081,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
-            background = rounded(Color.WHITE, 16f, strokeSubtle)
+            background = rounded(DivePalette.SURFACE, 16f, strokeSubtle)
             addView(iconView(Assistants.provider(provider).icon, accentBlue), LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(12f) })
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1097,7 +1100,7 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(0, -2, 1f))
             isClickable = true
             isFocusable = true
-            setOnClickListener { onClick() }
+            setOnClickListener { it.diveTick(); onClick() }
         }
 
     private fun samsungHint() =
@@ -1195,7 +1198,7 @@ class MainActivity : Activity() {
         text = s; textSize = 13.5f; gravity = Gravity.CENTER
         setTypeface(typeface, Typeface.BOLD); setTextColor(accentBlueDeep)
         setPadding(dp(8f), dp(9f), dp(8f), dp(9f))
-        setOnClickListener { onClick() }
+        setOnClickListener { it.diveTick(); onClick() }
     }
 
     private fun renderShortcutTip(access: Boolean, mic: Boolean) {
@@ -1301,7 +1304,7 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(if (primary) 46f else 42f)
         setPaddingRelative(dp(if (primary) 16f else 13f), 0, dp(if (menu) 9f else 15f), 0)
-        background = diveCardDrawable(d, 999f, Color.WHITE, if (primary) Color.WHITE else bgCard)
+        background = diveCardDrawable(d, 999f, DivePalette.EDGE, if (primary) DivePalette.SURFACE else bgCard)
         applySkyElevation(if (primary) 5f else 2f, 0x261D2038)
         val iconSize = dp(if (primary) 20f else 17f)
         addView(iconView(icon, if (primary) accentBlueDeep else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
@@ -1398,7 +1401,7 @@ class MainActivity : Activity() {
         val cardBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-            background = diveCardDrawable(d, 22f, 0x66B85F83, 0xEEFFFFFF.toInt())
+            background = diveCardDrawable(d, 22f, 0x66B85F83, DivePalette.SURFACE)
             applySkyElevation(4f, 0x33B85F83)
         }
         val titleRes = when (fault.code) {
@@ -2180,7 +2183,7 @@ class MainActivity : Activity() {
                 12f,
                 if (active) accentBlue else strokeSubtle
             )
-            setOnClickListener { onClick() }
+            setOnClickListener { it.diveTick(); onClick() }
             val topRow = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -2373,7 +2376,7 @@ class MainActivity : Activity() {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(13f), dp(11f), dp(13f), dp(11f))
         background = diveFieldDrawable(d, 14f)
-        setOnClickListener { onClick() }
+        setOnClickListener { it.diveTick(); onClick() }
         addView(TextView(this@MainActivity).apply {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             text = value; textSize = 14f; setTextColor(textPrimary)
@@ -2408,14 +2411,14 @@ class MainActivity : Activity() {
         setPadding(0, dp(9f), 0, dp(9f))
         background = if (active) diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 11f) else null
         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        setOnClickListener { onClick() }
+        setOnClickListener { it.diveTick(); onClick() }
     }
 
     private fun accessRow(title: String, enabled: Boolean, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(2f), dp(11f), dp(2f), dp(11f))
-        setOnClickListener { onClick() }
+        setOnClickListener { it.diveTick(); onClick() }
         addView(TextView(this@MainActivity).apply {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
                 text = title; textSize = 14f; setTextColor(textPrimary)
@@ -2474,7 +2477,7 @@ class MainActivity : Activity() {
         }
         applySkyElevation(if (large) 5f else 3f, if (color == accentRed) 0x45B85F83 else 0x456E55C9)
         setPadding(dp(20f), dp(if (large) 15f else 12f), dp(20f), dp(if (large) 15f else 12f))
-        setOnClickListener { onClick() }
+        setOnClickListener { it.diveTick(); onClick() }
     }
 
     private fun lp(top: Int = 0, bottom: Int = 0) =
