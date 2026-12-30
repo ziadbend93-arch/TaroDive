@@ -1215,8 +1215,8 @@ class Agent(private val svc: AgentService) {
                     return null
                 }
                 when (val decision = confirmWithUser(
-                    if (userArabic) "هل تريد حفظ هذه المعلومة في الذاكرة طويلة المدى؟\\n$key: $value"
-                    else "Save this to long-term memory?\\n$key: $value"
+                    if (userArabic) "هل تريد حفظ هذه المعلومة في الذاكرة طويلة المدى؟\n$key: $value"
+                    else "Save this to long-term memory?\n$key: $value"
                 )) {
                     ConfirmOutcome.APPROVED -> {
                         svc.memory.setLongTermMemory(key, value)
