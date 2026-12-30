@@ -80,7 +80,7 @@ class Prefs(context: Context) {
     var chatGptModelsCache: String get() = str("chatgpt_models_cache", ""); set(v) = put("chatgpt_models_cache", v)
     var deepseekModel: String get() = str("deepseek_model", "deepseek-flash"); set(v) = put("deepseek_model", v)
     var freeLlmApiBaseUrl: String
-        get() = str("freellmapi_base_url", "http://127.0.0.1:3001/v1")
+        get() = str("freellmapi_base_url", "http://localhost:3001/v1")
         set(v) = put("freellmapi_base_url", v.trim().trimEnd('/'))
     var freeLlmApiModel: String get() = str("freellmapi_model", "auto"); set(v) = put("freellmapi_model", v.trim().ifBlank { "auto" })
     var openrouterModel: String get() = str("openrouter_model", OpenRouterCatalog.DEFAULT_MODEL); set(v) = put("openrouter_model", v)
