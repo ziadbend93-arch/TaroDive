@@ -43,6 +43,8 @@ object ModelPrompts {
         }
         return base + """
 
+            Remember: The following memory policy is separate from command examples.
+
             # Automatic Long-Term Memory
             - When the user clearly states a durable, useful preference or non-sensitive fact about themselves, you may suggest saving it with exactly one command: remember "Short key: concise value".
             - Do not save temporary task details, guesses, inferred traits, secrets, passwords, verification codes, financial identifiers, or health/medical information.
