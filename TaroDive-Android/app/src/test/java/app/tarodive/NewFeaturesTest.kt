@@ -14,9 +14,9 @@ class NewFeaturesTest {
 
     @Test
     fun visualTapSnapsToSmallInteractiveControlButNotCanvasOrSlider() {
-        val button = TapTargetCandidate(android.graphics.Rect(400, 800, 600, 1000), "button")
-        val canvas = TapTargetCandidate(android.graphics.Rect(0, 0, 1080, 2400), "item")
-        val slider = TapTargetCandidate(android.graphics.Rect(100, 1100, 980, 1250), "slider")
+        val button = TapTargetCandidate(400, 800, 600, 1000, "button")
+        val canvas = TapTargetCandidate(0, 0, 1080, 2400, "item")
+        val slider = TapTargetCandidate(100, 1100, 980, 1250, "slider")
         val snapped = TapTargetSnapper.snap(1080, 2400, 450f, 850f, listOf(button))
         assertEquals(500f, snapped?.first)
         assertEquals(900f, snapped?.second)
