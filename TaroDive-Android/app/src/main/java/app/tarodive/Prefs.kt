@@ -145,13 +145,6 @@ class Prefs(context: Context) {
     var teleportEnabled: Boolean get() = bool("teleport", true); set(v) = put("teleport", v)
     var macroReplayEnabled: Boolean get() = bool("macro_replay", true); set(v) = put("macro_replay", v)
     var fastScreenCapture: Boolean get() = bool("fast_screen_capture", false); set(v) = put("fast_screen_capture", v)
-    /** off | on_demand | continuous (continuous capture requires Android MediaProjection approval). */
-    var screenShareMode: String
-        get() = str("screen_share_mode", if (fastScreenCapture) "continuous" else "on_demand")
-        set(v) {
-            put("screen_share_mode", v)
-            fastScreenCapture = v == "continuous"
-        }
     var longTermMemoryEnabled: Boolean get() = bool("long_term_memory_enabled", true); set(v) = put("long_term_memory_enabled", v)
     /** Ends a Skydive session after 2 minutes with no use. */
     var quietAutoEnd: Boolean get() = bool("quiet_auto_end", true); set(v) = put("quiet_auto_end", v)
