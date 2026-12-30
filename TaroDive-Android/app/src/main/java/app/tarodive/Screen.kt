@@ -31,6 +31,22 @@ internal fun <T> List<T>.uniqueEnabledLabel(
     return exact.filter(control).ifEmpty { exact }.singleOrNull()
 }
 
+data class TapTargetCandidate(val bounds: Rect, val role: String, val enabled: Boolean = true)
+
+/** Maps approximate visual taps onto small, accessible controls without hijacking canvas/map gestures. */
+object TapTargetSnapper {
+    fun snap(width: Int, height: Int, x: Float, y: Float, candidates: List<TapTargetCandidate>): Pair<Float, Float>? {
+        val target = candidates.asSequence().filter { e ->
+            e.enabled && e.role !in setOf("text", "list", "slider") &&
+                e.bounds.contains(x.toInt(), y.toInt()) &&
+                e.bounds.width() < width * 0.8f &&
+                e.bounds.height() < height * 0.8f &&
+                e.bounds.width().toLong() * e.bounds.height() <= width.toLong() * height * 0.30
+        }.minByOrNull { it.bounds.width().toLong() * it.bounds.height() } ?: return null
+        return target.bounds.exactCenterX() to target.bounds.exactCenterY()
+    }
+}
+
 class Element(
     val id: Int,
     val node: AccessibilityNodeInfo,
@@ -89,20 +105,10 @@ class Observation(
      * of the small interactive control it actually lands inside. Large app/canvas surfaces
      * and sliders keep their exact coordinates.
      */
-    fun snapToInteractiveTarget(x: Float, y: Float): Pair<Float, Float>? {
-        val hit = elements.asSequence()
-            .filter { e ->
-                e.role !in setOf("text", "list", "slider") &&
-                    "disabled" !in e.flags &&
-                    e.bounds.contains(x.toInt(), y.toInt()) &&
-                    e.bounds.width() < width * 0.8f &&
-                    e.bounds.height() < height * 0.8f &&
-                    e.bounds.width().toLong() * e.bounds.height() <= width.toLong() * height * 0.30
-            }
-            .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
-            ?: return null
-        return hit.bounds.exactCenterX() to hit.bounds.exactCenterY()
-    }
+    fun snapToInteractiveTarget(x: Float, y: Float): Pair<Float, Float>? =
+        TapTargetSnapper.snap(width, height, x, y, elements.map {
+            TapTargetCandidate(it.bounds, it.role, "disabled" !in it.flags)
+        })
 
     fun at(x: Float, y: Float) = elements.filter { it.bounds.contains(x.toInt(), y.toInt()) }
         .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }
