@@ -76,13 +76,72 @@ class Memory(context: Context) {
     private val appNotes = LinkedHashMap<String, String>()
     private val longTermMemories = LinkedHashMap<String, String>()
 
+    // ---- Lightweight action outcome memory ----
+    // Stores only app package, action verb, semantic target label and coarse outcome.
+    // Never stores typed text, clipboard contents, screenshots, or field values.
+    private val actionOutcomesFile = File(context.filesDir, "action_outcomes.json")
+    private val actionOutcomes = ArrayList<JSONObject>()
+
+    @Synchronized private fun loadActionOutcomes() {
+        actionOutcomes.clear()
+        runCatching {
+            if (actionOutcomesFile.exists()) {
+                val arr = JSONArray(actionOutcomesFile.readText())
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    if (item.optString("pkg").isNotBlank() && item.optString("verb").isNotBlank()) actionOutcomes += item
+                }
+            }
+        }
+    }
+
+    @Synchronized private fun saveActionOutcomes() {
+        runCatching {
+            actionOutcomesFile.writeText(JSONArray().apply { actionOutcomes.forEach { put(it) } }.toString())
+        }
+    }
+
+    /** Records a coarse result only; private text and field values are deliberately excluded. */
+    @Synchronized fun recordActionOutcome(pkg: String, verb: String, targetLabel: String, succeeded: Boolean, uiChanged: Boolean?) {
+        if (pkg.isBlank() || verb.isBlank()) return
+        val item = JSONObject()
+            .put("pkg", pkg.take(160)).put("verb", verb.take(24))
+            .put("target", targetLabel.take(80)).put("ok", succeeded)
+            .put("changed", uiChanged ?: JSONObject.NULL).put("at", System.currentTimeMillis())
+        actionOutcomes.removeAll {
+            it.optString("pkg") == pkg && it.optString("verb") == verb && it.optString("target") == targetLabel
+        }
+        actionOutcomes.add(0, item)
+        while (actionOutcomes.size > 80) actionOutcomes.removeAt(actionOutcomes.lastIndex)
+        saveActionOutcomes()
+    }
+
+    /** A short hint from the latest matching experience; no model call or extra screen work. */
+    @Synchronized fun actionOutcomeHint(pkg: String, verb: String, targetLabel: String): String? {
+        val item = actionOutcomes.firstOrNull {
+            it.optString("pkg") == pkg && it.optString("verb") == verb && it.optString("target") == targetLabel
+        } ?: return null
+        val result = if (!item.optBoolean("ok", false)) "previous attempt failed"
+            else if (item.isNull("changed")) "previous attempt completed"
+            else if (item.optBoolean("changed")) "previous attempt changed the screen"
+            else "previous attempt reported success but no screen change was observed"
+        return "Previous local experience in this app for $verb on \"$targetLabel\": $result. Treat this as a hint, not a guarantee."
+    }
+
+    @Synchronized fun clearActionOutcomes() {
+        actionOutcomes.clear()
+        saveActionOutcomes()
+    }
+
+
+
     // Active "Teach by Showing" recording session.
     var recordingName: String? = null
         private set
     private val recorded = ArrayList<MacroStep>()
     val isRecording get() = recordingName != null
 
-    init { load() }
+    init { load(); loadActionOutcomes() }
 
     @Synchronized fun load() {
         macros.clear()

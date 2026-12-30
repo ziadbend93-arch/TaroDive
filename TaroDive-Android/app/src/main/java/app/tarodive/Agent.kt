@@ -1037,7 +1037,21 @@ class Agent(private val svc: AgentService) {
                     break
                 }
                 if (tFirstAct == 0L) tFirstAct = SystemClock.uptimeMillis()
-                val result = execute(cmd, current, task)
+                val rememberedTarget = cmd.ref?.let { current.element(it)?.label }.orEmpty()
+        svc.memory.actionOutcomeHint(current.pkg, cmd.verb, rememberedTarget)?.let { hint ->
+            if (hint !in task.notes) task.notes += hint
+        }
+        // Revalidate the observed UI immediately before target-based actions. If it drifted
+        // while the model was thinking, discard the stale target and ask the planner to look again.
+        if (cmd.verb in FINGERPRINT_GUARDED_ACTIONS) {
+            val latest = svc.screen.tree(forceFresh = true)
+            if (!latest.sameWindow(current) || latest.fingerprint != current.fingerprint) {
+                task.log += "${cmd.raw} -> skipped (screen changed after planning; refreshing target)"
+                task.lookNext = true
+                break
+            }
+        }
+        val result = execute(cmd, current, task)
                 if (result != null) { end = result; break }
                 if (cmd.mutating) {
                     acted++
@@ -1245,6 +1259,18 @@ class Agent(private val svc: AgentService) {
         svc.overlay.detail(step(cmd, obs))
         if (cmd.verb == "scroll") lastScroll = cmd.raw
         val out = svc.executor.run(cmd, obs, allowSensitive = allowSensitive)
+        // Verify UI-facing actions with one bounded fresh tree read. Unchanged UI is not
+        // treated as proof of failure; it is reported as an unobserved state transition.
+        val verification = if (cmd.verb in VERIFY_UI_ACTIONS) {
+            svc.awaitIdle(quietMs = 120, maxMs = 500)
+            svc.screen.tree(forceFresh = true)
+        } else null
+        val uiChanged = verification?.let { it.fingerprint != obs.fingerprint || !it.sameWindow(obs) }
+        val targetLabel = cmd.ref?.let { obs.element(it)?.label }.orEmpty()
+        svc.memory.recordActionOutcome(obs.pkg, cmd.verb, targetLabel, out.ok, uiChanged)
+        if (verification != null && out.ok && uiChanged == false) {
+            task.notes += "Verification: ${cmd.verb} on \"${targetLabel.take(50)}\" reported success, but no visible UI change was observed. Do not assume the requested state changed."
+        }
         task.log += "${cmd.raw} -> ${out.note}"
         lastTaskSummary = "${cmd.raw} -> ${out.note}"
         if (out.ok) {
@@ -1334,6 +1360,8 @@ class Agent(private val svc: AgentService) {
 
     companion object {
         const val TAG = "TaroDive"
+        private val FINGERPRINT_GUARDED_ACTIONS = setOf("tap", "long", "double", "drag", "type", "replace", "type_enter")
+        private val VERIFY_UI_ACTIONS = setOf("tap", "long", "double", "drag", "scroll", "scroll_until", "swipe", "type", "replace", "type_enter", "hide_keyboard", "back", "home")
         const val MAX_TURNS = 30
         const val MAX_TASK_MS = 15 * 60_000L
         const val EARLY_OPEN_STABLE_MS = 300L
