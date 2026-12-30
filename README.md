@@ -20,7 +20,7 @@
 ## Requirements
 
 - Android 11 or later
-- An account or API key for your chosen provider, which may be paid. Claude needs a local bridge. FreeLLMAPI can connect to a local OpenAI-compatible server (default `http://127.0.0.1:3001/v1`) and defaults to model `auto`.
+- An account or API key for your chosen provider, which may be paid. Claude needs a local bridge. FreeLLMAPI can connect to a local OpenAI-compatible server (default `http://localhost:3001/v1`) and defaults to model `auto`.
 
 ## Install
 
