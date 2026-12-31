@@ -51,6 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.0" "$RUNNER_TEMP/TaroDive.apk" --draft \
-            --target "$GITHUB_SHA" --title "TaroDive 1.0.0" \
+          gh release create "v1.1.0" "$RUNNER_TEMP/TaroDive.apk" --draft \
+            --target "$GITHUB_SHA" --title "TaroDive 1.1.0" \
             --notes "Control your Android phone by voice or text. Requires Android 11 or newer."
