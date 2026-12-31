@@ -1,0 +1,54 @@
+name: Windows desktop preview
+
+on:
+  push:
+    paths:
+      - "TaroDive-Desktop/**"
+      - ".gitmodules"
+      - ".github/workflows/windows-desktop.yml"
+  pull_request:
+    paths:
+      - "TaroDive-Desktop/**"
+      - ".gitmodules"
+      - ".github/workflows/windows-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout including the pinned Freefall source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        working-directory: TaroDive-Desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Generate desktop icons
+        working-directory: TaroDive-Desktop
+        run: npm run icons
+
+      - name: Build Tauri Windows installer
+        working-directory: TaroDive-Desktop
+        run: npm run tauri -- build
+
+      - name: Upload unsigned Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaroDive-Desktop-Windows
+          path: TaroDive-Desktop/src-tauri/target/release/bundle/nsis/
+          if-no-files-found: error
+          retention-days: 14

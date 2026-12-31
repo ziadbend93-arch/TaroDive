@@ -51,3 +51,7 @@ PhoneDive attribution and the original in-app About credit are preserved under t
 PhoneDive's design was shaped by [Freefall](https://github.com/walidboulanouar/freefall), [Joyride](https://github.com/fundotinc/joyride), [Mobile Dive](https://github.com/PallavAg/mobile-dive) and [skydive-ios](https://github.com/JuanQuenga/skydive-ios).
 
 Bundled components: [Silero VAD](https://github.com/snakers4/silero-vad), [openWakeWord](https://github.com/dscripka/openWakeWord) and [WebRTC](https://webrtc.org/).
+
+## Windows Desktop preview
+
+An early Windows desktop workspace is under development in [TaroDive-Desktop](TaroDive-Desktop/README.md). It uses a separately installed, pinned Freefall v0.6.0 Windows engine. The Android app remains unchanged. The Windows preview is not yet a complete desktop port and still needs testing on a real Windows PC.

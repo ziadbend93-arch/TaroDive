@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>TaroDive Desktop</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">T</div>
+          <div>
+            <strong>TaroDive</strong>
+            <span>DESKTOP PREVIEW</span>
+          </div>
+        </div>
+        <div class="sidebar-label">WORKSPACE</div>
+        <div class="nav-item active"><span class="nav-dot"></span> Computer agent</div>
+        <div class="nav-item disabled"><span class="nav-dot muted"></span> Long-term memory <small>soon</small></div>
+        <div class="nav-item disabled"><span class="nav-dot muted"></span> Routines <small>soon</small></div>
+        <div class="sidebar-bottom">
+          <div class="engine-indicator" id="engine-indicator"><span class="status-dot"></span><span id="engine-label">Checking Windows engine…</span></div>
+          <div class="sidebar-note">Android and Desktop are separate builds.</div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">WINDOWS WORKSPACE</div>
+            <h1>Give your PC a task.</h1>
+            <p class="subtitle">TaroDive observes one app at a time, then helps you act inside it.</p>
+          </div>
+          <div class="topbar-tag"><span class="status-dot green"></span> Local desktop session</div>
+        </header>
+
+        <section class="notice">
+          <div class="notice-icon">i</div>
+          <div>
+            <strong>Private-app mode is enabled</strong>
+            <p>Only the selected application's windows and accessibility information are shared with your configured model. The full desktop is not selected.</p>
+          </div>
+        </section>
+
+        <section class="panel connection-panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">MODEL CONNECTION</div>
+              <h2>FreeLLMAPI</h2>
+            </div>
+            <span class="pill"><span class="status-dot green"></span> OpenAI-compatible</span>
+          </div>
+          <div class="form-grid">
+            <label class="field wide">
+              <span>Base URL</span>
+              <input id="base-url" type="url" value="http://localhost:3001/v1" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>Model</span>
+              <input id="model" type="text" value="auto" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>Access token <em>optional for local servers</em></span>
+              <input id="api-key" type="password" placeholder="Enter your FreeLLMAPI token" autocomplete="off" />
+            </label>
+            <label class="field wide">
+              <span>Freefall Windows engine path</span>
+              <input id="engine-path" type="text" placeholder="Detected automatically when installed" spellcheck="false" />
+              <small id="engine-help">Install the Freefall v0.6.0 Windows package, or enter the path to freefall-windows.exe.</small>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel task-panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">COMPUTER AGENT</div>
+              <h2>What should I do?</h2>
+            </div>
+            <span class="mode-chip" id="mode-chip">REVIEW ONLY</span>
+          </div>
+          <label class="field">
+            <span>Task</span>
+            <textarea id="task" rows="4" maxlength="4000" placeholder="Example: Open the selected app and find the settings page…"></textarea>
+          </label>
+          <div class="form-grid task-options">
+            <label class="field">
+              <span>Target application</span>
+              <input id="target-app" type="text" value="notepad" placeholder="notepad, CalculatorApp…" spellcheck="false" />
+              <small>Executable name, not a full path. Example: notepad</small>
+            </label>
+            <label class="field">
+              <span>Execution mode</span>
+              <select id="mode">
+                <option value="dry-run">Review only — no clicks or typing</option>
+                <option value="background">Act inside this app — pointer stays put</option>
+              </select>
+              <small>Drive mode is unavailable in the upstream Windows preview.</small>
+            </label>
+          </div>
+          <div class="task-footer">
+            <div class="privacy-footnote"><span class="shield">◆</span> You will review the data-sharing notice before each run.</div>
+            <div class="actions">
+              <button class="button secondary" id="stop-button" disabled>Stop</button>
+              <button class="button primary" id="run-button"><span>Start task</span><span class="arrow">↗</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel activity-panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">SESSION OUTPUT</div>
+              <h2>Activity</h2>
+            </div>
+            <button class="text-button" id="clear-log">Clear log</button>
+          </div>
+          <div class="log" id="log" aria-live="polite">
+            <div class="log-empty">Your task output will appear here.</div>
+          </div>
+        </section>
+        <footer>Early Windows preview · Freefall engine v0.6.0 · Not yet tested on a physical Windows desktop.</footer>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
