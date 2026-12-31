@@ -13,13 +13,17 @@ unchanged.
   does not write it to a config file or local storage.
 - A pinned Freefall Windows engine dependency at v0.6.0
   (`fa158a33c32015ba89e0bc81e23e38678ca09824`).
-- A private-app target is required. The engine receives only the selected
-  application's windows, not an unrestricted desktop target.
-- `Review only` uses Freefall dry-run mode and does not click or type. `Act in
-  selected app` uses its Windows Background mode and still relies on the
-  engine's safety checks. Review-only mode requires the target app to be open;
-  Background can open only a small upstream-supported set of apps (for example
-  Notepad and Calculator).
+- Typed task commands are always available; a microphone is not required.
+  Press Ctrl+Enter to submit the text task.
+- Two screen scopes: one selected app, or the entire primary display.
+- Three modes: `Review` (dry-run), `Guide` (guidance without actions), and
+  `Act inside selected app` (Background mode). Full-desktop scope is supported
+  for Review and Guide; actions require a selected app.
+- The selected-app scope is passed to Freefall with `--private APP`. The
+  full-desktop scope omits `--private` and may include other visible windows
+  on the primary display, so the consent notice calls this out.
+- Background can open only a small upstream-supported set of apps (for example
+  Notepad and Calculator); other apps must already be running.
 - A Stop button terminates the client process.
 
 ## Important limitations
@@ -31,8 +35,11 @@ implemented yet.
 
 Freefall v0.6.0 describes its Windows client as a preview. Its headless
 Windows client does not support Drive mode; this project therefore exposes
-only dry-run and per-application Background mode. Background mode keeps the
-agent bound to one selected app. Test it on a non-sensitive app first.
+dry-run, Guide, and per-application Background mode. Full-screen capture is
+available for dry-run and Guide. Background mode keeps the agent bound to one
+selected app. The upstream Windows client refuses Drive mode today, so TaroDive
+does not claim unrestricted desktop-wide clicking or typing. Test it on a
+non-sensitive app first.
 
 The Freefall Windows engine must currently be installed separately using the
 complete official MSI. TaroDive checks for both the client executable and its

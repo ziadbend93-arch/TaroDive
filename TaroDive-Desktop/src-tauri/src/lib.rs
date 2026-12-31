@@ -203,12 +203,20 @@ fn start_agent(
         return Err("Task must contain between 1 and 4000 characters.".into());
     }
 
-    let target_app = validate_target_app(&request.target_app)?;
+    let target_app = if request.target_app.trim().is_empty() {
+        None
+    } else {
+        Some(validate_target_app(&request.target_app)?)
+    };
     let mode = match request.mode.as_str() {
         "dry-run" => "dry-run",
+        "guide" => "guide",
         "background" => "background",
-        _ => return Err("Only Review only and Act inside selected app are supported.".into()),
+        _ => return Err("Unsupported execution mode.".into()),
     };
+    if mode == "background" && target_app.is_none() {
+        return Err("Background actions require one selected application. Whole-desktop action mode is not supported by this Windows engine.".into());
+    }
     let model = validate_model(&request.model)?;
     let base_url = validate_base_url(&request.base_url)?;
     if request.api_key.len() > 4096 {
@@ -228,9 +236,11 @@ fn start_agent(
     command
         .current_dir(&data_dir)
         .arg("--mode")
-        .arg(mode)
-        .arg("--private")
-        .arg(target_app)
+        .arg(mode);
+    if let Some(app_name) = target_app.as_deref() {
+        command.arg("--private").arg(app_name);
+    }
+    command
         .arg("--text")
         .arg(task)
         .arg("--seconds")

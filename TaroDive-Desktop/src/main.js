@@ -33,6 +33,7 @@ function storeSafeSettings() {
     model: $("model").value.trim(),
     enginePath: $("engine-path").value.trim(),
     targetApp: $("target-app").value.trim(),
+    scope: $("scope").value,
     mode: $("mode").value
   };
   try { localStorage.setItem("tarodive-desktop-settings", JSON.stringify(safe)); } catch { /* optional */ }
@@ -45,7 +46,8 @@ function loadSafeSettings() {
     if (saved.model) $("model").value = saved.model;
     if (saved.enginePath) $("engine-path").value = saved.enginePath;
     if (saved.targetApp) $("target-app").value = saved.targetApp;
-    if (saved.mode === "background" || saved.mode === "dry-run") $("mode").value = saved.mode;
+    if (saved.scope === "app" || saved.scope === "desktop") $("scope").value = saved.scope;
+    if (["background", "dry-run", "guide"].includes(saved.mode)) $("mode").value = saved.mode;
   } catch { /* ignore an invalid local preference record */ }
 }
 
@@ -78,16 +80,40 @@ async function setupEvents() {
   }));
 }
 
-$("mode").addEventListener("change", () => {
-  $("mode-chip").textContent = $("mode").value === "background" ? "ACT IN SELECTED APP" : "REVIEW ONLY";
-  $("mode-chip").classList.toggle("acting", $("mode").value === "background");
+function updateTaskControls() {
+  const scope = $("scope").value;
+  const mode = $("mode").value;
+  const fullDesktop = scope === "desktop";
+  $("target-app").disabled = fullDesktop;
+  $("target-app").closest(".field").classList.toggle("field-disabled", fullDesktop);
+  $("target-help").textContent = fullDesktop
+    ? "No app filter. The primary display may include other visible windows."
+    : "Executable name, not a full path. Example: notepad";
+  $("mode").querySelector('option[value="background"]').disabled = fullDesktop;
+  if (fullDesktop && mode === "background") $("mode").value = "dry-run";
+  const selectedMode = $("mode").value;
+  const labels = {
+    "dry-run": fullDesktop ? "WHOLE DESKTOP · REVIEW" : "REVIEW ONLY",
+    "guide": fullDesktop ? "WHOLE DESKTOP · GUIDE" : "GUIDE MODE",
+    "background": "ACT IN SELECTED APP"
+  };
+  $("mode-chip").textContent = labels[selectedMode];
+  $("mode-chip").classList.toggle("acting", selectedMode === "background");
+  $("mode-help").textContent = selectedMode === "background"
+    ? "Can type and use supported UI actions inside the selected app. The pointer stays put."
+    : selectedMode === "guide"
+      ? "The agent observes the chosen scope and provides guidance; it does not click or type."
+      : "The agent observes and plans actions but does not click or type.";
   storeSafeSettings();
-});
+}
+$("scope").addEventListener("change", updateTaskControls);
+$("mode").addEventListener("change", updateTaskControls);
 ["base-url", "model", "engine-path", "target-app"].forEach((id) => $(id).addEventListener("change", storeSafeSettings));
 
 $("run-button").addEventListener("click", async () => {
   const task = $("task").value.trim();
-  const targetApp = $("target-app").value.trim();
+  const scope = $("scope").value;
+  const targetApp = scope === "app" ? $("target-app").value.trim() : "";
   const mode = $("mode").value;
   const baseUrl = $("base-url").value.trim();
   const model = $("model").value.trim();
@@ -95,21 +121,25 @@ $("run-button").addEventListener("click", async () => {
   const apiKey = $("api-key").value;
 
   if (!task) return logLine("Enter a task first.", "error");
-  if (!targetApp) return logLine("A target application is required.", "error");
+  if (scope === "app" && !targetApp) return logLine("Enter the target application's executable name.", "error");
+  if (scope === "desktop" && mode === "background") return logLine("Whole-desktop action mode is not supported by the current Freefall Windows engine. Choose Review or Guide.", "error");
   if (!enginePath) return logLine("Freefall Windows engine was not found. Install it or enter its path.", "error");
 
+  const scopeLabel = scope === "desktop" ? "Entire desktop (primary display)" : "Selected app: " + targetApp;
   const actionLine = mode === "background"
-    ? "TaroDive can interact with the selected application (typing and UI actions)."
-    : "TaroDive will inspect the selected application but will not click, type, or press keys.";
+    ? "TaroDive can interact with the selected application (typing and supported UI actions)."
+    : mode === "guide"
+      ? "TaroDive will inspect the chosen scope and provide guidance without clicking or typing."
+      : "TaroDive will inspect and plan for the chosen scope without clicking or typing.";
   const disclosure = [
     "Before starting, review what will be shared:",
     "",
-    "Target app: " + targetApp,
-    "Mode: " + (mode === "background" ? "Act inside selected app" : "Review only"),
+    "Scope: " + scopeLabel,
+    "Mode: " + ({ "background": "Act inside selected app", "guide": "Guide only", "dry-run": "Review only" }[mode]),
     "Model: " + (model || "auto"),
     "Endpoint: " + baseUrl,
     "",
-    "The selected app's screen frames and accessibility information may be sent to this endpoint.",
+    (scope === "desktop" ? "The primary display and visible windows may be captured and sent to this endpoint." : "The selected app's screen frames and accessibility information may be sent to this endpoint."),
     "Freefall also keeps a local session log (task text, model replies and action events) in TaroDive's app-data folder.",
     actionLine,
     "",
@@ -119,7 +149,7 @@ $("run-button").addEventListener("click", async () => {
 
   storeSafeSettings();
   setRunning(true);
-  logLine("Starting task in " + targetApp + "…");
+  logLine("Starting text task in " + (scope === "desktop" ? "the entire desktop" : targetApp) + "…");
   try {
     await invoke("start_agent", {
       request: {
@@ -152,9 +182,15 @@ $("clear-log").addEventListener("click", () => {
   $("log").innerHTML = '<div class="log-empty">Your task output will appear here.</div>';
 });
 
+$("task").addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    event.preventDefault();
+    if (!$("run-button").disabled) $("run-button").click();
+  }
+});
+
 window.addEventListener("beforeunload", () => state.unlisten.forEach((fn) => fn()));
 
 loadSafeSettings();
-$("mode-chip").textContent = $("mode").value === "background" ? "ACT IN SELECTED APP" : "REVIEW ONLY";
-$("mode-chip").classList.toggle("acting", $("mode").value === "background");
+updateTaskControls();
 setupEvents().then(refreshEngine).catch((error) => logLine(String(error), "error"));

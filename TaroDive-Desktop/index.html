@@ -31,7 +31,7 @@
           <div>
             <div class="eyebrow">WINDOWS WORKSPACE</div>
             <h1>Give your PC a task.</h1>
-            <p class="subtitle">TaroDive observes one app at a time, then helps you act inside it.</p>
+            <p class="subtitle">TaroDive accepts typed tasks without a microphone, can inspect the whole desktop, and can act inside a selected app.</p>
           </div>
           <div class="topbar-tag"><span class="status-dot green"></span> Local desktop session</div>
         </header>
@@ -39,8 +39,8 @@
         <section class="notice">
           <div class="notice-icon">i</div>
           <div>
-            <strong>Private-app mode is enabled</strong>
-            <p>Only the selected application's windows and accessibility information are shared with your configured model. The full desktop is not selected.</p>
+            <strong>Choose what TaroDive can see</strong>
+            <p>Use one-app scope for actions, or whole-desktop scope for review and guidance. You will approve the screen-sharing scope before each run.</p>
           </div>
         </section>
 
@@ -82,22 +82,31 @@
             <span class="mode-chip" id="mode-chip">REVIEW ONLY</span>
           </div>
           <label class="field">
-            <span>Task</span>
-            <textarea id="task" rows="4" maxlength="4000" placeholder="Example: Open the selected app and find the settings page…"></textarea>
+            <span>Text command <em>Microphone not required · Ctrl + Enter to run</em></span>
+            <textarea id="task" rows="4" maxlength="4000" placeholder="Type any task here. Example: Open Notepad, create a short project note, and save it…"></textarea>
           </label>
           <div class="form-grid task-options">
             <label class="field">
-              <span>Target application</span>
-              <input id="target-app" type="text" value="notepad" placeholder="notepad, CalculatorApp…" spellcheck="false" />
-              <small>Executable name, not a full path. Example: notepad</small>
+              <span>Screen scope</span>
+              <select id="scope">
+                <option value="app">One selected application</option>
+                <option value="desktop">Entire desktop — observe and guide</option>
+              </select>
+              <small>Whole-desktop scope can see other visible windows on the primary display.</small>
             </label>
             <label class="field">
+              <span>Target application</span>
+              <input id="target-app" type="text" value="notepad" placeholder="notepad, CalculatorApp…" spellcheck="false" />
+              <small id="target-help">Executable name, not a full path. Example: notepad</small>
+            </label>
+            <label class="field wide">
               <span>Execution mode</span>
               <select id="mode">
-                <option value="dry-run">Review only — no clicks or typing</option>
-                <option value="background">Act inside this app — pointer stays put</option>
+                <option value="dry-run">Review — inspect and plan, no actions</option>
+                <option value="guide">Guide — explain what to do, no actions</option>
+                <option value="background">Act inside selected app — UI actions, pointer stays put</option>
               </select>
-              <small>Drive mode is unavailable in the upstream Windows preview.</small>
+              <small id="mode-help">Background acts only inside the selected app. Whole-desktop Drive mode is not supported by the current upstream Windows engine.</small>
             </label>
           </div>
           <div class="task-footer">
