@@ -170,8 +170,13 @@ class WakeWord(private val context: Context, private val prefs: Prefs, private v
         fun matched(bundle: Bundle?): Boolean {
             if (!running || released) return false
             val target = Words.norm(phrase)
+            if (target.isBlank()) return false
+            val targetWords = target.split(" ")
             val candidates = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-            val heard = candidates.firstOrNull { Words.norm(it).split(" ").windowed(target.split(" ").size).any { w -> w.joinToString(" ") == target } }
+            val heard = candidates.firstOrNull {
+                val spoken = Words.norm(it).split(" ")
+                spoken.size >= targetWords.size && spoken.windowed(targetWords.size).any { w -> w.joinToString(" ") == target }
+            }
                 ?: return false
             val now = SystemClock.uptimeMillis()
             if (now - lastTriggerAt <= COOLDOWN_MS) return false
