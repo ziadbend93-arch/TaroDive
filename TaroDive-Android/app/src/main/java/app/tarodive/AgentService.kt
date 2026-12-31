@@ -438,8 +438,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             this, reply.hashCode(), copyIntent,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
-        val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(this, channelId)
-            else @Suppress("DEPRECATION") android.app.Notification.Builder(this)
+        val builder = android.app.Notification.Builder(this, channelId)
         val notification = builder
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("TaroDive")
@@ -447,7 +446,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             .setStyle(android.app.Notification.BigTextStyle().bigText(reply))
             .setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
-            .addAction(android.app.Notification.Action.Builder(null, "Copy", pending).build())
+            .addAction(android.app.Notification.Action.Builder(android.R.drawable.ic_menu_copy, "Copy", pending).build())
             .build()
         manager.notify((SystemClock.uptimeMillis() and 0x7fffffff).toInt(), notification)
     }
