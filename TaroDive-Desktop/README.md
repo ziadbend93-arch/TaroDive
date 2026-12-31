@@ -55,10 +55,19 @@ The standard Freefall MSI installs the engine and its bundled Python brain in
 `C:\Program Files\Freefall`. Do not copy only the EXE: it needs the
 sibling `brain\python` runtime installed by that package.
 
+## Windows installer packages
+
+CI produces both the NSIS setup executable (`.exe`) and a Windows Installer
+package (`.msi`). The MSI is included as an alternative installer for systems
+where the NSIS setup does not launch or complete correctly. Both packages
+install the same TaroDive Desktop application; the separate Freefall engine
+MSI is still required.
+
 ## Build the desktop shell
 
-Requirements: Windows 11, Node.js 22.12+, Rust 1.92+, and the Microsoft C++
-build tools required by Tauri.
+Requirements: Windows 11, Node.js 22.12+, Rust 1.92+, and the Microsoft C++ build
+tools required by Tauri. Building the MSI also requires the Windows VBScript
+optional feature to be enabled.
 
 ```powershell
 cd TaroDive-Desktop
@@ -66,7 +75,7 @@ npm install
 npm run tauri dev
 ```
 
-To build the Tauri Windows setup installer:
+To build the Tauri Windows setup installers:
 
 ```powershell
 npm run icons
