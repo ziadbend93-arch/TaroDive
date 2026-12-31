@@ -27,14 +27,14 @@ struct EngineStatus {
     candidates: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AgentLog {
     stream: String,
     line: String,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AgentFinished {
     exit_code: Option<i32>,
@@ -315,15 +315,8 @@ fn start_agent(
             };
 
             match wait_result {
-                Ok(Some(status)) => {
-                    let code = status.code();
-                    guard.take();
-                    Some(Some(code))
-                }
-                Err(_) => {
-                    guard.take();
-                    Some(None)
-                }
+                Ok(Some(status)) => Some(status.code()),
+                Err(_) => Some(None),
                 Ok(None) => None,
             }
         };
@@ -359,4 +352,3 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running TaroDive Desktop");
 }
-
