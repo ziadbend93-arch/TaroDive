@@ -447,7 +447,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             .setStyle(android.app.Notification.BigTextStyle().bigText(reply))
             .setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
-            .addAction(android.app.Notification.Action.Builder(android.R.drawable.ic_menu_copy, "Copy", pending).build())
+            .addAction(android.app.Notification.Action.Builder(android.R.drawable.ic_menu_save, "Copy", pending).build())
             .build()
         manager.notify((SystemClock.uptimeMillis() and 0x7fffffff).toInt(), notification)
     }
