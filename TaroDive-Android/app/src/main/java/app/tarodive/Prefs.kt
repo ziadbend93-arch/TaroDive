@@ -125,6 +125,11 @@ class Prefs(context: Context) {
     /** Silence that ends an utterance, in milliseconds. Used by the Gemini speech-to-text. */
     var pauseMs: Int get() = int("pause_ms", 800); set(v) = put("pause_ms", v.coerceIn(400, 5000))
 
+    /** Optional custom wake phrase; blank keeps the bundled offline Hey Jarvis detector. */
+    var customWakeWord: String
+        get() = str("custom_wake_word", "").trim()
+        set(v) = put("custom_wake_word", v.trim().take(60))
+
     // ---- Natural Voice Output (TTS) ----
     // "off" (quiet, text card only) | "gemini_tts" (free Gemini neural Arabic+English) | "system" (Android / Sherpa-ONNX engine)
     var ttsMode: String get() = str("tts_mode", if (bool("speak_replies", false)) "system" else "off"); set(v) {
