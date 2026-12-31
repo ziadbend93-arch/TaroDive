@@ -125,7 +125,7 @@ $("run-button").addEventListener("click", async () => {
   if (scope === "desktop" && mode === "background") return logLine("Whole-desktop action mode is not supported by the current Freefall Windows engine. Choose Review or Guide.", "error");
   if (!enginePath) return logLine("Freefall Windows engine was not found. Install it or enter its path.", "error");
 
-  const scopeLabel = scope === "desktop" ? "Entire desktop (primary display)" : "Selected app: " + targetApp;
+  const scopeLabel = scope === "desktop" ? "Primary display (all visible windows)" : "Selected app: " + targetApp;
   const actionLine = mode === "background"
     ? "TaroDive can interact with the selected application (typing and supported UI actions)."
     : mode === "guide"
@@ -149,7 +149,7 @@ $("run-button").addEventListener("click", async () => {
 
   storeSafeSettings();
   setRunning(true);
-  logLine("Starting text task in " + (scope === "desktop" ? "the entire desktop" : targetApp) + "…");
+  logLine("Starting text task in " + (scope === "desktop" ? "the primary display" : targetApp) + "…");
   try {
     await invoke("start_agent", {
       request: {

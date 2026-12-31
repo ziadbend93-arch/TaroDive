@@ -15,7 +15,7 @@ unchanged.
   (`fa158a33c32015ba89e0bc81e23e38678ca09824`).
 - Typed task commands are always available; a microphone is not required.
   Press Ctrl+Enter to submit the text task.
-- Two screen scopes: one selected app, or the entire primary display.
+- Two screen scopes: one selected app, or the primary display.
 - Three modes: `Review` (dry-run), `Guide` (guidance without actions), and
   `Act inside selected app` (Background mode). Full-desktop scope is supported
   for Review and Guide; actions require a selected app.
