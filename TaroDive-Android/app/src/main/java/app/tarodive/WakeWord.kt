@@ -6,6 +6,13 @@ import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
 import android.annotation.SuppressLint
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
@@ -30,7 +37,7 @@ import kotlin.math.sqrt
  *     -> embedding_model.onnx on [1, 76, 32, 1] -> 96-dim speech embedding
  *     -> hey_jarvis_v0.1.onnx on [1, 16, 96] -> probability [0..1]
  */
-class WakeWord(private val context: Context, private val onWake: () -> Unit) {
+class WakeWord(private val context: Context, private val prefs: Prefs, private val onWake: () -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private var env: OrtEnvironment? = null
     private var melSession: OrtSession? = null
@@ -45,6 +52,9 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
     @Volatile private var released = false
     private var worker: Thread? = null
     private var lastTriggerAt = 0L
+    private var customRecognizer: SpeechRecognizer? = null
+    private var customRestart: Runnable? = null
+    private var forceStandardRecognizer = false
 
     val active get() = running
 
@@ -83,6 +93,10 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
     fun start() {
         if (running || released) return
         running = true
+        if (prefs.customWakeWord.isNotBlank()) {
+            main.post { startCustomRecognizer() }
+            return
+        }
         worker = Thread({ loop() }, "TaroDive-WakeWord").apply {
             priority = Thread.NORM_PRIORITY
             start()
@@ -91,12 +105,117 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
 
     @Synchronized
     fun stop() {
-        if (!running) return
+        if (!running && customRecognizer == null && customRestart == null) return
         running = false
         val t = worker
         worker = null
         if (t != null && t !== Thread.currentThread()) {
             runCatching { t.join(450) }
+        }
+        runOnMain { destroyCustomRecognizer() }
+    }
+
+    private fun runOnMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
+    }
+
+    private fun destroyCustomRecognizer() {
+        customRestart?.let { main.removeCallbacks(it) }
+        customRestart = null
+        customRecognizer?.let { rec ->
+            runCatching { rec.cancel() }
+            runCatching { rec.destroy() }
+        }
+        customRecognizer = null
+    }
+
+    private fun restartCustomRecognizer(delayMs: Long) {
+        customRestart?.let { main.removeCallbacks(it) }
+        val task = Runnable {
+            customRestart = null
+            if (running && !released) startCustomRecognizer()
+        }
+        customRestart = task
+        main.postDelayed(task, delayMs)
+    }
+
+    private fun startCustomRecognizer() {
+        if (!running || released || prefs.customWakeWord.isBlank()) return
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            L.w(TAG, "Custom wake phrase unavailable: microphone permission missing")
+            running = false
+            return
+        }
+        destroyCustomRecognizer()
+        val useOnDevice = !forceStandardRecognizer && prefs.onDeviceSpeech &&
+            Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        val rec = runCatching {
+            if (useOnDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            else SpeechRecognizer.createSpeechRecognizer(context)
+        }.getOrNull() ?: runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
+        if (rec == null) {
+            L.w(TAG, "Custom wake phrase: SpeechRecognizer unavailable")
+            running = false
+            return
+        }
+        customRecognizer = rec
+        val phrase = prefs.customWakeWord.trim()
+        val lang = if (Words.hasArabic(phrase)) "ar" else prefs.language
+        val request = RecognizerIntent().let {
+            android.content.Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 4)
+            }
+        }
+        fun matched(bundle: Bundle?): Boolean {
+            if (!running || released) return false
+            val target = Words.norm(phrase)
+            val candidates = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+            val heard = candidates.firstOrNull { Words.norm(it).split(" ").windowed(target.split(" ").size).any { w -> w.joinToString(" ") == target } }
+                ?: return false
+            val now = SystemClock.uptimeMillis()
+            if (now - lastTriggerAt <= COOLDOWN_MS) return false
+            lastTriggerAt = now
+            running = false
+            L.i(TAG, "Custom wake phrase triggered")
+            destroyCustomRecognizer()
+            chime()
+            main.postDelayed({ if (!released) onWake() }, 140L)
+            return true
+        }
+        rec.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onPartialResults(partialResults: Bundle?) { matched(partialResults) }
+            override fun onResults(results: Bundle?) { if (!matched(results) && running && !released) restartCustomRecognizer(250L) }
+            override fun onError(error: Int) {
+                if (!running || released) return
+                if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    running = false
+                    destroyCustomRecognizer()
+                    return
+                }
+                if (useOnDevice && error in setOf(
+                    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                    SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                    SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT,
+                    SpeechRecognizer.ERROR_SERVER,
+                    SpeechRecognizer.ERROR_CLIENT
+                )) {
+                    forceStandardRecognizer = true
+                }
+                restartCustomRecognizer(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 900L else 400L)
+            }
+        })
+        runCatching { rec.startListening(request) }.onFailure {
+            L.w(TAG, "Custom wake phrase start failed: ${it.message}")
+            restartCustomRecognizer(700L)
         }
     }
 
