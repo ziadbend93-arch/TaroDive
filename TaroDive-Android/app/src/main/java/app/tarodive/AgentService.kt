@@ -123,7 +123,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
         apps = Apps(this)
         projectionStream = MediaProjectionStream(this)
         voice = Voice(this, prefs, this)
-        wake = WakeWord(this) { onWakeWordDetected() }
+        wake = WakeWord(this, prefs) { onWakeWordDetected() }
         agent = Agent(this)
         instance = this
         onStateChanged?.invoke()
@@ -417,6 +417,39 @@ class AgentService : AccessibilityService(), Voice.Listener {
         agent.warm()
         startSession(listenNow = false)
         L.i(TAG, "settings applied (provider=${prefs.provider}, micMode=${prefs.micMode}, live model=${prefs.geminiLiveModel})")
+    }
+
+    /** Posts a private reply notification with a one-tap Copy action. */
+    fun showReplyNotification(reply: String) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val manager = getSystemService(android.app.NotificationManager::class.java) ?: return
+        val channelId = "tarodive_replies"
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                android.app.NotificationChannel(channelId, "Assistant replies", android.app.NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "Assistant reply notifications with a copy action" }
+            )
+        }
+        val copyIntent = Intent(this, ReplyActionReceiver::class.java)
+            .setAction(ReplyActionReceiver.ACTION_COPY_REPLY)
+            .putExtra(ReplyActionReceiver.EXTRA_TEXT, reply)
+        val pending = android.app.PendingIntent.getBroadcast(
+            this, reply.hashCode(), copyIntent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(this, channelId)
+            else @Suppress("DEPRECATION") android.app.Notification.Builder(this)
+        val notification = builder
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("TaroDive")
+            .setContentText(reply.take(140))
+            .setStyle(android.app.Notification.BigTextStyle().bigText(reply))
+            .setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+            .addAction(android.app.Notification.Action.Builder(null, "Copy", pending).build())
+            .build()
+        manager.notify((SystemClock.uptimeMillis() and 0x7fffffff).toInt(), notification)
     }
 
     /** Arms the offline "Hey Jarvis" detector when micMode == "wake" and the mic is otherwise idle. */
