@@ -110,6 +110,7 @@ $("run-button").addEventListener("click", async () => {
     "Endpoint: " + baseUrl,
     "",
     "The selected app's screen frames and accessibility information may be sent to this endpoint.",
+    "Freefall also keeps a local session log (task text, model replies and action events) in TaroDive's app-data folder.",
     actionLine,
     "",
     "Continue?"

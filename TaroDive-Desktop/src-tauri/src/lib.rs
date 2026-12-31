@@ -221,10 +221,12 @@ fn start_agent(
         .app_data_dir()
         .map_err(|error| format!("Cannot resolve TaroDive data directory: {error}"))?
         .join("freefall");
-    fs::create_dir_all(&data_dir).map_err(|error| format!("Cannot create local data directory: {error}"))?;
+    let runs_dir = data_dir.join("runs");
+    fs::create_dir_all(&runs_dir).map_err(|error| format!("Cannot create local session-log directory: {error}"))?;
 
     let mut command = Command::new(&engine);
     command
+        .current_dir(&data_dir)
         .arg("--mode")
         .arg(mode)
         .arg("--private")
@@ -238,7 +240,8 @@ fn start_agent(
         .env("FREEFALL_PROVIDER", format!("openai-compatible:{model}"))
         .env("FREEFALL_OPENAI_COMPATIBLE_BASE_URL", base_url)
         .env("FREEFALL_DECIDER", "local")
-        .env("FREEFALL_DATA_DIR", data_dir)
+        .env("FREEFALL_DATA_DIR", &data_dir)
+        .env("FREEFALL_RUNS_DIR", &runs_dir)
         // Do not let unrelated credentials silently select another provider.
         .env_remove("OPENAI_API_KEY")
         .env_remove("ANTHROPIC_API_KEY")

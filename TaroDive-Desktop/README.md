@@ -86,7 +86,9 @@ validates non-loopback cleartext URLs; use HTTPS for a remote endpoint.
 
 Before every run, TaroDive shows a disclosure naming the target app, model,
 and endpoint. The screen and accessibility information from that app are sent
-to the configured endpoint only after the user confirms.
+to the configured endpoint only after the user confirms. Freefall also keeps
+a local session log containing the task text, model replies and action events
+under the TaroDive app-data folder.
 
 ## License and attribution
 
