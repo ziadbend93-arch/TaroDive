@@ -325,6 +325,12 @@ class Agent(private val svc: AgentService) {
         svc.overlay.hideAnswer()
         svc.overlay.hideCommandBar()
 
+        // Auto-reply requests work in every mode, because they come before the Live session.
+        AutoReply.tryStart(svc, prefs, trimmed)?.let { message ->
+            showLocalAnswer(message)
+            return
+        }
+
         // 0. Zero-LLM 0ms Instant Voice Control Commands (pause, resume, quiet, talk, status, close app, split screen).
         QuickCommandMatcher.match(trimmed)?.let { qc ->
             if (handleQuickCommand(qc)) return
@@ -529,6 +535,7 @@ class Agent(private val svc: AgentService) {
     private fun handleQuickCommand(qc: QuickCommand): Boolean {
         when (qc) {
             QuickCommand.Stop -> {
+                if (AutoReply.stop(svc)) svc.overlay.agentText(uiRes.getString(R.string.autoreply_stopped), 2000)
                 if (busy || reply != null) stopTask(spoken = true)
                 return true
             }
@@ -658,6 +665,10 @@ class Agent(private val svc: AgentService) {
         "claude" -> prefs.bridgeUrl.takeIf { it.isNotBlank() }?.let { BridgePlanner(it, prefs.claudeModel, prefs.claudeEffort) }
         else -> null
     }
+
+    /** The model that writes auto replies. A Live provider has no text model, so any other one with a key serves. */
+    fun replyPlanner(): Planner? = makePlanner()
+        ?: listOf("gemini_flash", "openrouter", "deepseek", "chatgpt", "freellmapi", "claude").firstNotNullOfOrNull { makeSinglePlanner(it) }
 
     private fun makePlanner(): Planner? {
         val primary = makeSinglePlanner(prefs.provider) ?: return null

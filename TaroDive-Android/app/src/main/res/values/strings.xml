@@ -460,4 +460,14 @@
     <string name="hint_silent_mode">Runs commands with no voice and no explanation. Confirmations, questions and errors still show as text.</string>
     <string name="switch_voice_interrupt">Interrupt by voice (Live)</string>
     <string name="hint_voice_interrupt">Talk while the assistant speaks and it stops. Turn off if it cuts itself off or misses distant speech. Applies to the next session.</string>
+    <string name="autoreply_channel">Auto reply</string>
+    <string name="autoreply_need_name">Tell me the name of the person as it shows in the chat.</string>
+    <string name="autoreply_need_access">Turn on notification access for TaroDive in settings first.</string>
+    <string name="autoreply_started">I will answer %1$s (at most %2$d replies, for 2 hours). Say stop to end it.</string>
+    <string name="autoreply_sent">Sent to %1$s: %2$s</string>
+    <string name="autoreply_held">Answer %1$s yourself: %2$s. Auto reply stopped.</string>
+    <string name="autoreply_failed">Could not send to %1$s. Auto reply stopped.</string>
+    <string name="autoreply_no_reply_button">The notification of %1$s has no Reply button. Auto reply stopped.</string>
+    <string name="autoreply_stop">Stop</string>
+    <string name="autoreply_stopped">Auto reply stopped</string>
 </resources>

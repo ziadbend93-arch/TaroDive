@@ -37,7 +37,10 @@ class TaroDiveNotificationService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        sbn?.let { record(it) }
+        sbn?.let {
+            record(it)
+            if (it.packageName != packageName) AutoReply.onNotification(this, it)
+        }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {

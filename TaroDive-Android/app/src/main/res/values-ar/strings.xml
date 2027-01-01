@@ -460,4 +460,14 @@
     <string name="hint_silent_mode">ينفذ الأوامر بلا صوت ولا شرح. تبقى رسائل التأكيد والأسئلة والأخطاء مكتوبة على الشاشة.</string>
     <string name="switch_voice_interrupt">المقاطعة بالصوت (Live)</string>
     <string name="hint_voice_interrupt">تكلم أثناء حديث المساعد فيتوقف. أطفئها إذا صار يقطع كلامه بنفسه أو لا يسمعك من بعيد. تطبق من الجلسة التالية.</string>
+    <string name="autoreply_channel">الرد التلقائي</string>
+    <string name="autoreply_need_name">قل لي اسم الشخص كما يظهر في المحادثة.</string>
+    <string name="autoreply_need_access">فعّل أولًا وصول TaroDive إلى الإشعارات من الإعدادات.</string>
+    <string name="autoreply_started">سأرد على %1$s (حتى %2$d ردود، لمدة ساعتين). قل «وقف» للإنهاء.</string>
+    <string name="autoreply_sent">أُرسل إلى %1$s: %2$s</string>
+    <string name="autoreply_held">رد على %1$s بنفسك: %2$s. توقف الرد التلقائي.</string>
+    <string name="autoreply_failed">تعذر الإرسال إلى %1$s. توقف الرد التلقائي.</string>
+    <string name="autoreply_no_reply_button">إشعار %1$s ليس فيه زر رد. توقف الرد التلقائي.</string>
+    <string name="autoreply_stop">إيقاف</string>
+    <string name="autoreply_stopped">توقف الرد التلقائي</string>
 </resources>
