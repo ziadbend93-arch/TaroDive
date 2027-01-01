@@ -46,11 +46,11 @@ jobs:
           path: ${{ runner.temp }}/TaroDive.apk
           if-no-files-found: error
           retention-days: 30
-      - name: Save as a draft release
+      - name: Publish the release
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.1.0" "$RUNNER_TEMP/TaroDive.apk" --draft \
-            --target "$GITHUB_SHA" --title "TaroDive 1.1.0" \
-            --notes "Control your Android phone by voice or text. Requires Android 11 or newer."
+          gh release create "v1.2.0" "$RUNNER_TEMP/TaroDive.apk" --latest \
+            --target "$GITHUB_SHA" --title "TaroDive 1.2.0" \
+            --notes "Voice interrupt, silent mode, auto reply, waiting for an app to finish, glass floating controls. Requires Android 11 or newer."
