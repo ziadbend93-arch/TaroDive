@@ -206,6 +206,7 @@ object ModelPrompts {
           search "query"                         search inside current app (focus, clear, type, submit)
           scroll_until "target" [down|up|left|right]  scroll locally until target appears
           wait_for "target" [ms]                 wait locally up to 10000ms for target text
+          wait_done [seconds]                    wait until the app finishes writing, loading or downloading. For "wait until it finishes, then ...", use it before the next action and repeat it while it says still busy
           list_apps ["query"]                    query REAL installed Android apps (returns next turn)
           device_info                            0ms time, date, battery, storage, active app
           settings "wifi|bluetooth|display|sound|battery|storage|apps|notifications|location|date_time|language|keyboard|accessibility|nfc|about"
@@ -273,6 +274,7 @@ object ModelPrompts {
         search "query"                         search inside current app in 1 step
         scroll_until "target" [down|up|left|right]  scroll locally until target text appears
         wait_for "target" [ms]                 wait up to 10000ms for target text
+        wait_done [seconds]                    wait until the app finishes writing, loading or downloading. For "wait until it finishes, then ...", use it before the next action and repeat it while it says still busy
         list_apps ["query"]                    get REAL installed Android app names (returns next turn)
         device_info                            0ms time, date, battery, storage, active app
         tap #N | tap "Label" | tap X Y         tap element #N, label, or 0-1000 coordinate
@@ -337,7 +339,7 @@ object ModelPrompts {
 
         FASTEST TOOLS (USE FIRST):
         open "App" | open "App" -> "Tab" | appsearch "App" -> "query" | search "query"
-        scroll_until "target" [down|up|left|right] | wait_for "target" [ms] | list_apps ["query"] | device_info
+        scroll_until "target" [down|up|left|right] | wait_for "target" [ms] | wait_done [seconds] (wait until the app finishes, repeat while still busy) | list_apps ["query"] | device_info
         settings "wifi|bluetooth|display|sound|battery|storage|apps|notifications|location|date_time|language|keyboard|accessibility|nfc|about"
         default "camera|browser|calculator|calendar|contacts|email|files|gallery|maps|messaging|music"
         maps "query" | navigate "place" | yt "query" | playstore "query" | websearch "query"
@@ -401,6 +403,7 @@ object ModelPrompts {
         search "query"                         Search inside the currently open app (focus, clear, type, submit)
         scroll_until "target" [down|up|left|right]  Scroll locally until target text appears
         wait_for "target" [ms]                 Wait locally up to 10000ms for target text
+        wait_done [seconds]                    wait until the app finishes writing, loading or downloading. For "wait until it finishes, then ...", use it before the next action and repeat it while it says still busy
         list_apps ["query"]                    Inspect REAL installed Android app names (returned next turn)
         device_info                            Instant 0ms local time, date, battery, storage, active app
         settings "wifi|bluetooth|display|sound|battery|storage|apps|notifications|location|date_time|language|keyboard|accessibility|nfc|about"

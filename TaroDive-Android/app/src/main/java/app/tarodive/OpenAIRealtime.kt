@@ -364,6 +364,7 @@ class OpenAIRealtimeClient(
 
     private fun buildSessionUpdate(): String {
         val sys = LivePrompt.systemInstruction(ModelPromptProfile.OPENAI_REALTIME, svc.prefs.quietAfterActions || svc.prefs.silentMode, svc.prefs.languageMode, svc.prefs.yoloMode) +
+            (if (svc.prefs.silentMode) "\nSilent mode: only call tools. Do not speak, comment, confirm or explain." else "") +
             conversationContext().let { if (it.isEmpty()) "" else "\n\n$it" }
         val tools = JSONArray()
             .put(JSONObject()
@@ -630,7 +631,7 @@ class OpenAIRealtimeClient(
                 if (revision != intentRevision.get() || sock != sockId || closed) return@launch
                 val args = runCatching { JSONObject(argsJson) }.getOrDefault(JSONObject())
                 L.i(TAG, "oai-rt: tool call: $name(${argsJson.take(200)})")
-                onState(AgentState.ACTING, name)
+                onState(AgentState.ACTING, null)
                 val resultText = when (name) {
                     "read_screen" -> {
                         val obs = svc.screen.tree()
@@ -771,7 +772,10 @@ class OpenAIRealtimeClient(
                         break
                     }
                     if (interrupted()) break
-                    val out = svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null)
+                    val out = run {
+                        svc.overlay.detail(svc.agent.step(cmd, currentObs))
+                        svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null, abort = ::interrupted)
+                    }
                     if (out.ok && !interrupted()) recorder.did(cmd.raw)
                     log += "${cmd.raw} -> ${out.note}"
                     if (!out.ok || interrupted()) break

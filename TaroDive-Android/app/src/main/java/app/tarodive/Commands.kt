@@ -41,7 +41,7 @@ data class Cmd(
 
     companion object {
         val MUTATING = setOf(
-            "tap", "long", "double", "drag", "swipe", "stroke", "circle", "scroll", "scroll_until", "wait_for",
+            "tap", "long", "double", "drag", "swipe", "stroke", "circle", "scroll", "scroll_until", "wait_for", "wait_done",
             "type", "replace", "type_enter", "search", "appsearch", "key", "enter", "hide_keyboard",
             "back", "home", "recents", "notifications", "quicksettings", "screenshot",
             "open", "settings", "default", "maps", "navigate", "yt", "playstore", "websearch",
@@ -89,7 +89,7 @@ object Grammar {
         "clear_type" to "replace", "rewrite" to "replace", "replace_text" to "replace",
         "type_submit" to "type_enter", "submit_text" to "type_enter",
         "scrolluntil" to "scroll_until", "find" to "scroll_until",
-        "waitfor" to "wait_for",
+        "waitfor" to "wait_for", "waitdone" to "wait_done",
         "hidekeyboard" to "hide_keyboard", "dismiss_keyboard" to "hide_keyboard",
         "app_search" to "appsearch", "in_app_search" to "search",
         "copy_text" to "set_clip", "set_clipboard" to "set_clip",
@@ -324,6 +324,7 @@ object Grammar {
             }
             "timer" -> if (words.isEmpty() && nums.size == 1) Cmd(verb, nums = listOf(nums[0]), text = quoted, raw = s) else null
             "alarm" -> if (words.isEmpty() && nums.size == 2) Cmd(verb, nums = nums.take(2), text = quoted, raw = s) else null
+            "wait_done" -> if (words.isEmpty() && quotes.isEmpty() && nums.size <= 1) Cmd(verb, nums = listOf(nums.firstOrNull() ?: 90), raw = s) else null
             "wait" -> if (words.isEmpty() && quotes.isEmpty() && nums.size <= 1) Cmd(verb, nums = listOf(nums.firstOrNull() ?: 500), raw = s) else null
             in bare -> if (rest.isEmpty()) Cmd(verb, raw = s) else null
             in strictSingleTokenVerbs -> {

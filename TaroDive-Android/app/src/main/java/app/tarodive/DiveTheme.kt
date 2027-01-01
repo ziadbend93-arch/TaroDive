@@ -50,6 +50,9 @@ object DivePalette {
     val FIELD_FILL: Int get() = if (dark) 0xB52B2D49.toInt() else 0xE6FFFFFF.toInt()
     val FIELD_SOLID: Int get() = if (dark) 0xFF34324F.toInt() else 0xFFF0EDFA.toInt()
     val SURFACE: Int get() = if (dark) 0xFF262541.toInt() else 0xFFFFFFFF.toInt()
+    /** Translucent gradient of the floating surfaces. [INK] stays readable on it in both themes. */
+    val GLASS: IntArray get() = if (dark) intArrayOf(0xEB2C2A48.toInt(), 0xDE182338.toInt(), 0xEB1B3344.toInt())
+        else intArrayOf(0xF2FFFFFF.toInt(), 0xE6EFEBFF.toInt(), 0xF0E6F7FC.toInt())
     val OVERLAY_FILL: Int get() = if (dark) 0xF71A1830.toInt() else 0xF7FFFFFF.toInt()
     val EDGE: Int get() = if (dark) 0x33FFFFFF.toInt() else 0xFFFFFFFF.toInt()
     val SKY_BLUE: Int get() = if (dark) 0xFF9A6BFF.toInt() else 0xFF6E55C9.toInt()

@@ -350,6 +350,7 @@ class GeminiLiveClient(
     private fun buildSetupFrame(): String {
         val behavior = if (reasoning == "MINIMAL") "BLOCKING" else "NON_BLOCKING"
         val sys = LivePrompt.systemInstruction(ModelPromptProfile.GEMINI_LIVE, svc.prefs.quietAfterActions || svc.prefs.silentMode, svc.prefs.languageMode, svc.prefs.yoloMode) +
+            (if (svc.prefs.silentMode) "\nSilent mode: only call tools. Do not speak, comment, confirm or explain." else "") +
             conversationContext().let { if (it.isEmpty()) "" else "\n\n$it" }
 
         val tools = JSONArray().put(JSONObject().put("functionDeclarations", JSONArray()
@@ -667,7 +668,7 @@ class GeminiLiveClient(
                     activeToolCallId = id
                     val resultText = try {
                         L.i(TAG, "live: tool call: $name($args)")
-                        onState(AgentState.ACTING, name)
+                        onState(AgentState.ACTING, null)
                         when (name) {
                             "read_screen" -> {
                                 val obs = svc.screen.tree()
@@ -819,7 +820,10 @@ class GeminiLiveClient(
                         break
                     }
                     if (interrupted()) break
-                    val out = svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null)
+                    val out = run {
+                        svc.overlay.detail(svc.agent.step(cmd, currentObs))
+                        svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null, abort = ::interrupted)
+                    }
                     if (out.ok && !interrupted()) recorder.did(cmd.raw)
                     log += "${cmd.raw} -> ${out.note}"
                     if (!out.ok || interrupted()) break

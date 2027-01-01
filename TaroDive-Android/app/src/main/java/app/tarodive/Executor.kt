@@ -36,6 +36,8 @@ class Outcome(val ok: Boolean, val note: String)
  * - Direct Android Intent Teleportation
  */
 class Executor(private val svc: AgentService) {
+    private val BUSY_LABEL = Regex("(?i)stop (response|generating|generation|streaming)|إيقاف (الرد|الاستجابة|التوليد|الإنشاء)")
+
     private var lastGestureEnd = 0L
     /** The field that TaroDive changed last and its earlier text, for undo on Android 11 and 12. */
     private var lastEdit: Pair<AccessibilityNodeInfo, FieldText>? = null
@@ -45,7 +47,13 @@ class Executor(private val svc: AgentService) {
     fun isPasswordInput(type: Int, vararg fieldCues: CharSequence?): Boolean =
         EditorSecurity.isSensitiveInputType(type, *fieldCues)
 
-    suspend fun run(cmd: Cmd, obs: Observation, allowSensitive: Boolean = false): Outcome = when (cmd.verb) {
+    suspend fun run(
+        cmd: Cmd,
+        obs: Observation,
+        allowSensitive: Boolean = false,
+        abort: () -> Boolean = { false },
+    ): Outcome = when (cmd.verb) {
+        "wait_done" -> waitDone((cmd.nums.firstOrNull() ?: 90).coerceIn(10, 120) * 1000L, obs.pkg, abort)
         "tap", "long", "double" -> pointer(cmd, obs)
         "drag" -> drag(cmd, obs)
         "swipe" -> {
@@ -635,6 +643,27 @@ class Executor(private val svc: AgentService) {
     }
 
     /** Waits deterministically up to [timeoutMs] for [target] text/element to appear on screen. */
+    /**
+     * Waits while the front app still works: it writes a reply, loads or downloads. The work is over when
+     * the screen stays the same for 10 seconds and no button to stop the generation shows.
+     */
+    private suspend fun waitDone(limitMs: Long, pkg: String, abort: () -> Boolean): Outcome {
+        val end = SystemClock.uptimeMillis() + limitMs
+        var last = 0
+        var calm = 0
+        while (SystemClock.uptimeMillis() < end) {
+            if (abort()) return Outcome(false, "wait_done interrupted")
+            val now = svc.screen.tree(forceFresh = true)
+            if (now.pkg != pkg) return Outcome(false, "wait_done stopped: another app is in front now")
+            val generating = now.elements.any { BUSY_LABEL.containsMatchIn(it.label) }
+            calm = if (!generating && now.fingerprint == last) calm + 1 else 0
+            last = now.fingerprint
+            if (calm >= 5) return Outcome(true, "the app finished")
+            delay(2000)
+        }
+        return Outcome(true, "still busy: run wait_done again before the next action")
+    }
+
     private suspend fun waitFor(target: String, timeoutMs: Long): Outcome {
         if (target.isBlank()) return Outcome(false, "wait_for requires target text")
         val until = SystemClock.uptimeMillis() + timeoutMs

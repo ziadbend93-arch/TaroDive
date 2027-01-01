@@ -95,7 +95,10 @@ class Agent(private val svc: AgentService) {
             svc.overlay.userText(txt)
         }
         val onAgentCb: (String) -> Unit = { txt ->
-            svc.overlay.showAnswer(txt, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
+            // Silent mode shows only a question that the model needs an answer to.
+            if (!prefs.silentMode || LiveQuestionDetector.isClarifyingQuestion(txt)) {
+                svc.overlay.showAnswer(txt, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
+            }
         }
         val onRmsCb: (Float) -> Unit = { rms -> svc.overlay.level(rms) }
         val onMicSleepCb: () -> Unit = {
@@ -385,7 +388,7 @@ class Agent(private val svc: AgentService) {
     }
 
     private fun showLocalAnswer(ans: String) {
-        svc.overlay.showAnswer(ans, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
+        if (!prefs.silentMode) svc.overlay.showAnswer(ans, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
         svc.voice.say(ans)
         enterFollowUpIfSmart()
     }
@@ -625,7 +628,7 @@ class Agent(private val svc: AgentService) {
             lastTaskSummary.isNotBlank() -> uiRes.getString(R.string.quick_status_last_fmt, lastTaskSummary.take(80))
             else -> uiRes.getString(R.string.quick_status_idle)
         }
-        svc.overlay.showAnswer(summary, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
+        if (!prefs.silentMode) svc.overlay.showAnswer(summary, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
         svc.voice.say(summary)
     }
 
@@ -1117,8 +1120,7 @@ class Agent(private val svc: AgentService) {
                 val anchorBounds = cmd.ref?.let { obs.element(it)?.bounds }
                 log("answer: $s")
                 task.lastAgentMessage = s
-                // Silent mode: a report after an action stays hidden. The answer to a question still shows.
-                if (!prefs.silentMode || !task.acted) {
+                if (!prefs.silentMode) {
                     svc.overlay.showAnswer(s, anchorBounds = anchorBounds, onFollowUp = { sendFollowUp(it) })
                     svc.voice.say(s)
                 }
@@ -1317,7 +1319,7 @@ class Agent(private val svc: AgentService) {
         return if (out.ok) null else End.CONTINUE
     }
 
-    private fun step(cmd: Cmd, obs: Observation): String? {
+    fun step(cmd: Cmd, obs: Observation): String? {
         val res = uiRes
         val what = cmd.ref?.let { obs.element(it)?.label }?.takeIf { it.isNotBlank() } ?: cmd.text
         val verb = when (cmd.verb) {
@@ -1329,6 +1331,7 @@ class Agent(private val svc: AgentService) {
             "search", "appsearch" -> res.getString(R.string.step_search)
             "scroll", "scroll_until" -> res.getString(R.string.step_scroll)
             "wait_for" -> res.getString(R.string.step_wait)
+            "wait_done" -> res.getString(R.string.step_wait_done)
             "swipe" -> res.getString(R.string.step_swipe)
             "stroke", "circle" -> res.getString(R.string.step_draw)
             "open", "settings", "default" -> res.getString(R.string.step_open)
@@ -1347,22 +1350,22 @@ class Agent(private val svc: AgentService) {
             "back" -> return res.getString(R.string.step_back)
             "enter" -> return res.getString(R.string.step_enter)
             "home" -> return res.getString(R.string.step_home)
-            "recents" -> "Opening recent apps"
-            "notifications" -> "Opening notifications"
-            "quicksettings" -> "Opening quick settings"
-            "screenshot" -> "Taking a screenshot"
-            "url", "websearch" -> "Opening a web page"
-            "read_notifs" -> "Reading notifications"
-            "read_clip" -> "Reading clipboard"
-            "device_info" -> "Checking device information"
-            "list_apps" -> "Finding installed apps"
-            "timer" -> "Setting a timer"
-            "alarm" -> "Setting an alarm"
-            "point", "box", "arrow" -> "Highlighting an item"
-            "draw" -> "Drawing on the screen"
-            "wait" -> "Waiting"
-            "ignore", "done", "note", "answer", "ask", "confirm" -> "Finishing the current step"
-            else -> "Performing an action"
+            "recents" -> res.getString(R.string.step_recents)
+            "notifications" -> res.getString(R.string.step_notifications)
+            "quicksettings" -> res.getString(R.string.step_quicksettings)
+            "screenshot" -> res.getString(R.string.step_screenshot)
+            "url", "websearch" -> res.getString(R.string.step_web)
+            "read_notifs" -> res.getString(R.string.step_read_notifs)
+            "read_clip" -> res.getString(R.string.step_read_clip)
+            "device_info" -> res.getString(R.string.step_device)
+            "list_apps" -> res.getString(R.string.step_apps)
+            "timer" -> res.getString(R.string.step_timer_set)
+            "alarm" -> res.getString(R.string.step_alarm_set)
+            "point", "box", "arrow" -> res.getString(R.string.step_highlight)
+            "draw" -> res.getString(R.string.step_drawing)
+            "wait" -> res.getString(R.string.step_waiting)
+            "ignore", "done", "note", "answer", "ask", "confirm" -> res.getString(R.string.step_finishing)
+            else -> res.getString(R.string.step_other)
         }
         val safeTarget = what?.takeIf { cmd.verb !in setOf("type", "type_enter", "replace", "set_clip", "sms", "whatsapp", "mail") }
         return safeTarget?.let { res.getString(R.string.step_with_target_fmt, verb, it.take(22)) } ?: verb

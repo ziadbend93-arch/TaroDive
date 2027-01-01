@@ -10,6 +10,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.LinearGradient
 import android.graphics.Canvas
+import android.graphics.SweepGradient
+import android.graphics.Matrix
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
@@ -199,10 +201,10 @@ class Overlay(private val svc: AgentService) {
             setPadding(pad, dp(10f).toInt(), pad, pad)
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xE82A2940.toInt(), 0xE51B2638.toInt(), 0xE81A3040.toInt())
+                DivePalette.GLASS
             ).apply {
-                setStroke(dp(1f).toInt(), 0x887FE4F2.toInt())
-                cornerRadius = dp(20f)
+                setStroke(dp(1.2f).toInt(), 0x887FE4F2.toInt())
+                cornerRadius = dp(24f)
             }
             layoutDirection = if (uiRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
@@ -601,7 +603,8 @@ class Overlay(private val svc: AgentService) {
 
     private var lastChange = 0L
     private var pending: AgentState? = null
-    private val applyPending = Runnable { pending?.let { pending = null; lastChange = SystemClock.uptimeMillis(); pill.show(it, null) } }
+    private val applyPending = Runnable { pending?.let { pending = null; lastChange = SystemClock.uptimeMillis(); pill.show(it, pendingDetail) }; pendingDetail = null }
+    private var pendingDetail: String? = null
 
     fun state(s: AgentState) = main.post {
         if ((pending ?: pill.state) == s) return@post
@@ -612,7 +615,9 @@ class Overlay(private val svc: AgentService) {
     }
     val state get() = pending ?: pill.state
 
-    fun detail(text: String?) = main.post { if (pending == null) pill.show(pill.state, text?.take(24)) }
+    fun detail(text: String?) = main.post {
+        if (pending == null) pill.show(pill.state, text?.take(34)) else pendingDetail = text?.take(34)
+    }
     fun level(rms: Float) = main.post {
         val level = ((rms + 2f) / 12f).coerceIn(0f, 1f)
         DiveLevel.set(level)
@@ -961,10 +966,28 @@ class Overlay(private val svc: AgentService) {
                 var lw = 0f
                 for (i in 0 until layout.lineCount) lw = maxOf(lw, layout.getLineWidth(i))
                 val pad = dp(14f)
-                val left = (width - lw) / 2f - pad + offset[0]
-                val top = dp(64f)
-                fill.color = if (bubbleUser) DivePalette.FIELD_SOLID else DivePalette.OVERLAY_FILL
-                canvas.drawRoundRect(RectF(left, top, left + lw + pad * 2, top + layout.height + pad * 2), dp(20f), dp(20f), fill)
+                val boxW = lw + pad * 2
+                val boxH = layout.height + pad * 2
+                var right = width - dp(10f)
+                var top = height * 0.62f - boxH - dp(10f)
+                if (shown && pill.width > 0) {
+                    pill.getLocationOnScreen(pillAt)
+                    right = (pillAt[0] + pill.width).toFloat()
+                    top = pillAt[1] - boxH - dp(10f)
+                    if (top < dp(40f)) top = pillAt[1] + dp(PILL_H) + dp(10f)
+                }
+                val left = (right - boxW).coerceAtLeast(dp(8f))
+                val bubble = RectF(left, top, left + boxW, top + boxH)
+                fill.setShadowLayer(dp(10f), 0f, dp(3f), 0x59000000)
+                fill.shader = LinearGradient(bubble.left, bubble.top, bubble.right, bubble.bottom,
+                    DivePalette.GLASS, null, Shader.TileMode.CLAMP)
+                fill.color = Color.BLACK
+                canvas.drawRoundRect(bubble, dp(22f), dp(22f), fill)
+                fill.clearShadowLayer()
+                fill.shader = null
+                stroke.color = if (bubbleUser) 0xCC7FE4F2.toInt() else 0x99B79CFF.toInt()
+                stroke.strokeWidth = dp(1.2f)
+                canvas.drawRoundRect(bubble, dp(22f), dp(22f), stroke)
                 canvas.save()
                 canvas.translate(left + pad - (maxW - lw).let { if (layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT) it else 0f }, top + pad)
                 layout.draw(canvas)
@@ -1069,25 +1092,34 @@ class Overlay(private val svc: AgentService) {
                     canvas.drawRoundRect(RectF(left - grow, -grow, w + grow, h + grow), h / 2 + grow, h / 2 + grow, paint)
                 }
             }
-            // Lightweight frosted-glass layers; no expensive real-time blur.
-            paint.shader = LinearGradient(left, 0f, w, h,
-                intArrayOf(0xE82B3049.toInt(), 0xD91B2739.toInt(), 0xE82A3C4B.toInt()),
-                floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawRoundRect(RectF(left, 0f, w, h), h / 2, h / 2, paint)
-            paint.shader = null
-            paint.color = Color.WHITE; paint.alpha = 25
-            canvas.drawRoundRect(RectF(left + dp(5f), dp(3f), w - dp(5f), h * 0.48f), h / 2, h / 2, paint)
-            paint.color = color; paint.alpha = 18
-            canvas.drawRoundRect(RectF(left + dp(2f), h * 0.56f, w - dp(2f), h - dp(2f)), h / 2, h / 2, paint)
-            ring.color = 0xB8E9F8FF.toInt(); ring.alpha = 175; ring.strokeWidth = dp(1f)
+            val active = state != AgentState.IDLE && state != AgentState.DONE
+            val body = RectF(left, 0f, w, h)
+            paint.color = Color.BLACK
+            paint.setShadowLayer(dp(10f), 0f, dp(3f), (color and 0x00FFFFFF) or 0x66000000)
+            paint.shader = LinearGradient(left, 0f, w, h, DivePalette.GLASS, floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(body, h / 2, h / 2, paint)
+            paint.clearShadowLayer()
+            // A soft reflection on the upper half.
+            paint.shader = LinearGradient(0f, 0f, 0f, h * 0.55f, 0x59FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(RectF(left + dp(5f), dp(2f), w - dp(5f), h * 0.55f), h / 2, h / 2, paint)
+            // A rim of light that turns while the assistant is active.
+            val turn = if (active) (SystemClock.uptimeMillis() % 3600) / 10f else 0f
+            val sweep = SweepGradient(body.centerX(), body.centerY(),
+                intArrayOf(color, 0xFF7FE4F2.toInt(), 0x55FFFFFF, 0xFFB79CFF.toInt(), color), null)
+            sweep.setLocalMatrix(Matrix().apply { setRotate(turn, body.centerX(), body.centerY()) })
+            ring.shader = sweep
+            ring.alpha = 255; ring.strokeWidth = dp(1.6f)
             canvas.drawRoundRect(RectF(left + dp(0.8f), dp(0.8f), w - dp(0.8f), h - dp(0.8f)), h / 2, h / 2, ring)
-            ring.color = color; ring.alpha = 105; ring.strokeWidth = dp(1.8f)
-            canvas.drawRoundRect(RectF(left + dp(2f), dp(2f), w - dp(2f), h - dp(2f)), h / 2, h / 2, ring)
-            ring.alpha = 255
+            ring.shader = null
+            paint.shader = null
+            ring.color = Color.WHITE
 
             val cx = w - h / 2; val cy = h / 2
             paint.color = color
+            paint.shader = RadialGradient(cx - dp(5f), cy - dp(7f), h * 0.62f,
+                intArrayOf(ColorUtilsLite.light(color), color), null, Shader.TileMode.CLAMP)
             canvas.drawCircle(cx, cy, h / 2 - dp(5f), paint)
+            paint.shader = null
             if (es < 1f && from != state) drawIcon(canvas, from, cx, cy, ((1f - es) * 255).toInt())
             drawIcon(canvas, state, cx, cy, if (from == state) 255 else (es * 255).toInt())
 
@@ -1233,4 +1265,9 @@ class Overlay(private val svc: AgentService) {
         const val CURSOR_TIP_Y = 0.0234f
         const val CURSOR_IDLE_MS = 4500L
     }
+}
+
+private object ColorUtilsLite {
+    /** The colour mixed half with white. */
+    fun light(c: Int): Int = Color.rgb((Color.red(c) + 255) / 2, (Color.green(c) + 255) / 2, (Color.blue(c) + 255) / 2)
 }

@@ -457,7 +457,7 @@
     <string name="about_phonedive_author_link">Omar Altamimi website ↗</string>
     <string name="about_phonedive_repo_link">Original PhoneDive repository ↗</string>
     <string name="switch_silent_mode">Silent mode</string>
-    <string name="hint_silent_mode">Runs commands with no voice and no explanation. Confirmations, questions and errors still show as text.</string>
+    <string name="hint_silent_mode">Only does what you ask: no voice, no replies, no explanations. Confirmations, needed questions and errors still show.</string>
     <string name="switch_voice_interrupt">Interrupt by voice (Live)</string>
     <string name="hint_voice_interrupt">Talk while the assistant speaks and it stops. Turn off if it cuts itself off or misses distant speech. Applies to the next session.</string>
     <string name="autoreply_channel">Auto reply</string>
@@ -470,4 +470,21 @@
     <string name="autoreply_no_reply_button">The notification of %1$s has no Reply button. Auto reply stopped.</string>
     <string name="autoreply_stop">Stop</string>
     <string name="autoreply_stopped">Auto reply stopped</string>
+    <string name="step_recents">Opening recent apps</string>
+    <string name="step_notifications">Opening notifications</string>
+    <string name="step_quicksettings">Opening quick settings</string>
+    <string name="step_screenshot">Taking a screenshot</string>
+    <string name="step_web">Opening a web page</string>
+    <string name="step_read_notifs">Reading notifications</string>
+    <string name="step_read_clip">Reading clipboard</string>
+    <string name="step_device">Checking device information</string>
+    <string name="step_apps">Finding installed apps</string>
+    <string name="step_timer_set">Setting a timer</string>
+    <string name="step_alarm_set">Setting an alarm</string>
+    <string name="step_highlight">Highlighting an item</string>
+    <string name="step_drawing">Drawing on the screen</string>
+    <string name="step_waiting">Waiting</string>
+    <string name="step_finishing">Finishing the current step</string>
+    <string name="step_other">Performing an action</string>
+    <string name="step_wait_done">Waiting for it to finish</string>
 </resources>

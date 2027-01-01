@@ -457,7 +457,7 @@
     <string name="about_phonedive_author_link">موقع Omar Altamimi ↗</string>
     <string name="about_phonedive_repo_link">مستودع PhoneDive الأصلي ↗</string>
     <string name="switch_silent_mode">وضع الصمت</string>
-    <string name="hint_silent_mode">ينفذ الأوامر بلا صوت ولا شرح. تبقى رسائل التأكيد والأسئلة والأخطاء مكتوبة على الشاشة.</string>
+    <string name="hint_silent_mode">ينفذ فقط: بلا صوت ولا رد ولا شرح. تظهر رسائل التأكيد والأسئلة الضرورية والأخطاء فقط.</string>
     <string name="switch_voice_interrupt">المقاطعة بالصوت (Live)</string>
     <string name="hint_voice_interrupt">تكلم أثناء حديث المساعد فيتوقف. أطفئها إذا صار يقطع كلامه بنفسه أو لا يسمعك من بعيد. تطبق من الجلسة التالية.</string>
     <string name="autoreply_channel">الرد التلقائي</string>
@@ -470,4 +470,21 @@
     <string name="autoreply_no_reply_button">إشعار %1$s ليس فيه زر رد. توقف الرد التلقائي.</string>
     <string name="autoreply_stop">إيقاف</string>
     <string name="autoreply_stopped">توقف الرد التلقائي</string>
+    <string name="step_recents">أفتح التطبيقات الأخيرة</string>
+    <string name="step_notifications">أفتح الإشعارات</string>
+    <string name="step_quicksettings">أفتح الإعدادات السريعة</string>
+    <string name="step_screenshot">ألتقط صورة للشاشة</string>
+    <string name="step_web">أفتح صفحة ويب</string>
+    <string name="step_read_notifs">أقرأ الإشعارات</string>
+    <string name="step_read_clip">أقرأ الحافظة</string>
+    <string name="step_device">أفحص معلومات الجهاز</string>
+    <string name="step_apps">أبحث في التطبيقات</string>
+    <string name="step_timer_set">أضبط مؤقتًا</string>
+    <string name="step_alarm_set">أضبط منبهًا</string>
+    <string name="step_highlight">أشير إلى عنصر</string>
+    <string name="step_drawing">أرسم على الشاشة</string>
+    <string name="step_waiting">أنتظر</string>
+    <string name="step_finishing">أنهي الخطوة</string>
+    <string name="step_other">أنفذ إجراء</string>
+    <string name="step_wait_done">أنتظر حتى يكمل</string>
 </resources>
