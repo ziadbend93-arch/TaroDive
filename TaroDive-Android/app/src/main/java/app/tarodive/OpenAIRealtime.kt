@@ -773,7 +773,7 @@ class OpenAIRealtimeClient(
                     }
                     if (interrupted()) break
                     val out = run {
-                        svc.overlay.detail(svc.agent.step(cmd, currentObs))
+                        svc.overlay.action(svc.agent.step(cmd, currentObs))
                         svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null, abort = ::interrupted)
                     }
                     if (out.ok && !interrupted()) recorder.did(cmd.raw)

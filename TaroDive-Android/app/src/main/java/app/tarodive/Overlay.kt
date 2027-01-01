@@ -618,6 +618,11 @@ class Overlay(private val svc: AgentService) {
     fun detail(text: String?) = main.post {
         if (pending == null) pill.show(pill.state, text?.take(34)) else pendingDetail = text?.take(34)
     }
+    /** Says what runs now: short on the pill, and for a few seconds in the bubble, because many actions take less than a second. */
+    fun action(text: String?) {
+        detail(text)
+        if (text != null && !svc.prefs.silentMode) agentText(text, 2500)
+    }
     fun level(rms: Float) = main.post {
         val level = ((rms + 2f) / 12f).coerceIn(0f, 1f)
         DiveLevel.set(level)

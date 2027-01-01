@@ -95,8 +95,8 @@ class Agent(private val svc: AgentService) {
             svc.overlay.userText(txt)
         }
         val onAgentCb: (String) -> Unit = { txt ->
-            // Silent mode shows only a question that the model needs an answer to.
-            if (!prefs.silentMode || LiveQuestionDetector.isClarifyingQuestion(txt)) {
+            // Silent mode shows no reply of the model. Confirmations have their own dialog.
+            if (!prefs.silentMode) {
                 svc.overlay.showAnswer(txt, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
             }
         }
@@ -721,7 +721,7 @@ class Agent(private val svc: AgentService) {
                     val cmd = Grammar.parse(line) ?: continue
                     if (cmd.verb == "scroll") lastScroll = cmd.raw
                     if (cmd.verb == "clear") { svc.overlay.clearMarks(); continue }
-                    svc.overlay.detail(step(cmd, obs))
+                    svc.overlay.action(step(cmd, obs))
                     val out = svc.executor.run(cmd, obs)
                     log("instant ${cmd.raw} -> ${out.note} in ${SystemClock.uptimeMillis() - t0} ms")
                     if (!out.ok) svc.overlay.agentText(out.note, 2500)
@@ -1285,7 +1285,7 @@ class Agent(private val svc: AgentService) {
             }
         }
         svc.overlay.state(AgentState.ACTING)
-        svc.overlay.detail(step(cmd, obs))
+        svc.overlay.action(step(cmd, obs))
         if (cmd.verb == "scroll") lastScroll = cmd.raw
         val out = svc.executor.run(cmd, obs, allowSensitive = allowSensitive)
         // Verify UI-facing actions with one bounded fresh tree read. Unchanged UI is not

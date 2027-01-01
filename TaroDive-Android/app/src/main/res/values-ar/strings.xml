@@ -457,7 +457,7 @@
     <string name="about_phonedive_author_link">موقع Omar Altamimi ↗</string>
     <string name="about_phonedive_repo_link">مستودع PhoneDive الأصلي ↗</string>
     <string name="switch_silent_mode">وضع الصمت</string>
-    <string name="hint_silent_mode">ينفذ فقط: بلا صوت ولا رد ولا شرح. تظهر رسائل التأكيد والأسئلة الضرورية والأخطاء فقط.</string>
+    <string name="hint_silent_mode">ينفذ فقط: بلا صوت ولا رد ولا شرح. تظهر رسائل التأكيد والأخطاء فقط.</string>
     <string name="switch_voice_interrupt">المقاطعة بالصوت (Live)</string>
     <string name="hint_voice_interrupt">تكلم أثناء حديث المساعد فيتوقف. أطفئها إذا صار يقطع كلامه بنفسه أو لا يسمعك من بعيد. تطبق من الجلسة التالية.</string>
     <string name="autoreply_channel">الرد التلقائي</string>
