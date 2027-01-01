@@ -507,6 +507,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             overlay.state(AgentState.IDLE)
         }
     }
+    override fun onReplySpoken() { overlay.hideSpokenAnswer() }
     override fun onVoiceProblem(message: String) { overlay.agentText(message, 7000) }
 
     private val debug = object : BroadcastReceiver() {

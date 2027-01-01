@@ -182,6 +182,8 @@ class Overlay(private val svc: AgentService) {
     // ---- Smart Anchored Movable Answer Card (ported from Freedive AnswerPlacement + AnswerOverlay) ----
 
     @SuppressLint("ClickableViewAccessibility")
+    private var answerInput: EditText? = null
+
     fun showAnswer(text: String, anchorBounds: Rect? = null, onFollowUp: (String) -> Unit) = main.post {
         DivePalette.use(svc)
         hideAnswerNow()
@@ -256,6 +258,7 @@ class Overlay(private val svc: AgentService) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val input = EditText(svc).apply {
+            answerInput = this
             hint = uiRes.getString(R.string.hint_follow_up)
             setHintTextColor(DivePalette.MUTED)
             setTextColor(DivePalette.INK)
@@ -317,9 +320,16 @@ class Overlay(private val svc: AgentService) {
     private fun hideAnswerNow() {
         answerCard?.let { runCatching { wm.removeView(it) } }
         answerCard = null
+        answerInput = null
     }
 
     fun hideAnswer() = main.post { hideAnswerNow() }
+
+    /** Closes the card when its reply ends, unless the user types a follow-up in it. */
+    fun hideSpokenAnswer() = main.post {
+        val typing = answerInput?.let { it.hasFocus() || it.text.isNotEmpty() } == true
+        if (!typing) hideAnswerNow()
+    }
 
     /** The card takes the focus from the app below it. Returns true when a card was open. */
     suspend fun closeAnswer(): Boolean = withContext(Dispatchers.Main) {

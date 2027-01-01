@@ -35,6 +35,8 @@ class Voice(private val context: Context, private val prefs: Prefs, private val 
         fun onListening(on: Boolean, followUp: Boolean)
         fun onSpeechEnd() {}
         fun onVoiceProblem(message: String)
+        /** A spoken reply ended, or the user stopped it. */
+        fun onReplySpoken() {}
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -177,8 +179,10 @@ class Voice(private val context: Context, private val prefs: Prefs, private val 
             val wasFollowUp = inFollowUp
             lastSpokenText = text
             if (wasListening) { stt.stop(); runCatching { recognizer?.cancel() } }
+            val aloud = force || (prefs.ttsMode != "off" && !prefs.silentMode)
             tts.speak(text, force = force) {
                 lastSpokenEndedAt = SystemClock.uptimeMillis()
+                if (aloud) listener.onReplySpoken()
                 if (then != null) then.invoke()
                 else if (wanted && (!singleShot || wasFollowUp) && !tts.speaking) begin()
             }
@@ -196,7 +200,13 @@ class Voice(private val context: Context, private val prefs: Prefs, private val 
         }
     }
 
-    fun quiet() { onMain { tts.stop() } }
+    fun quiet() {
+        onMain {
+            val wasSpeaking = tts.speaking
+            tts.stop()
+            if (wasSpeaking) listener.onReplySpoken()
+        }
+    }
 
     val speaking get() = tts.speaking
 

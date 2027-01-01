@@ -250,7 +250,18 @@ class OpenAIRealtimeClient(
         stopPlayback()
     }
 
+    /** Closes the reply card when its audio ends. More audio can still arrive while the model works. */
+    private val hideReplyCard: Runnable = object : Runnable {
+        override fun run() {
+            if (modelBusy && !dropAudio) main.postDelayed(this, 500) else svc.overlay.hideSpokenAnswer()
+        }
+    }
+
     override fun stopPlayback() {
+        if (playing) {
+            main.removeCallbacks(hideReplyCard)
+            svc.overlay.hideSpokenAnswer()
+        }
         playQueue.clear()
         playbackEndsAt = 0L
         runCatching {
@@ -518,7 +529,7 @@ class OpenAIRealtimeClient(
                     if (delta.isNotEmpty()) {
                         agentTurn.append(delta)
                         val clean = agentTurn.toString().trim()
-                        if (clean.isNotEmpty() && !actionMode) onAgentTranscript(clean)
+                        if (clean.isNotEmpty() && !actionMode && !dropAudio) onAgentTranscript(clean)
                     }
                 }
                 "response.function_call_arguments.done" -> {
@@ -865,6 +876,8 @@ class OpenAIRealtimeClient(
         val now = SystemClock.uptimeMillis()
         playbackEndsAt = maxOf(playbackEndsAt, now) + bytes.size / 48L
         playQueue.offer(bytes)
+        main.removeCallbacks(hideReplyCard)
+        main.postDelayed(hideReplyCard, playbackEndsAt - now + 600)
     }
 
     // ---- Audio in (24 kHz PCM16 — OpenAI Realtime native rate) ----
