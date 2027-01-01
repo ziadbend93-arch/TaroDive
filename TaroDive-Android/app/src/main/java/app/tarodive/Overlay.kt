@@ -194,9 +194,11 @@ class Overlay(private val svc: AgentService) {
             orientation = LinearLayout.VERTICAL
             val pad = dp(14f).toInt()
             setPadding(pad, dp(10f).toInt(), pad, pad)
-            background = GradientDrawable().apply {
-                setColor(DivePalette.OVERLAY_FILL)
-                setStroke(dp(1f).toInt(), 0x406E55C9)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xE82A2940.toInt(), 0xE51B2638.toInt(), 0xE81A3040.toInt())
+            ).apply {
+                setStroke(dp(1f).toInt(), 0x887FE4F2.toInt())
                 cornerRadius = dp(20f)
             }
             layoutDirection = if (uiRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -1056,10 +1058,20 @@ class Overlay(private val svc: AgentService) {
                     canvas.drawRoundRect(RectF(left - grow, -grow, w + grow, h + grow), h / 2 + grow, h / 2 + grow, paint)
                 }
             }
-            paint.color = DivePalette.FIELD_FILL
+            // Lightweight frosted-glass layers; no expensive real-time blur.
+            paint.shader = LinearGradient(left, 0f, w, h,
+                intArrayOf(0xE82B3049.toInt(), 0xD91B2739.toInt(), 0xE82A3C4B.toInt()),
+                floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
             canvas.drawRoundRect(RectF(left, 0f, w, h), h / 2, h / 2, paint)
-            ring.color = color; ring.alpha = 120
-            canvas.drawRoundRect(RectF(left + dp(1f), dp(1f), w - dp(1f), h - dp(1f)), h / 2, h / 2, ring)
+            paint.shader = null
+            paint.color = Color.WHITE; paint.alpha = 25
+            canvas.drawRoundRect(RectF(left + dp(5f), dp(3f), w - dp(5f), h * 0.48f), h / 2, h / 2, paint)
+            paint.color = color; paint.alpha = 18
+            canvas.drawRoundRect(RectF(left + dp(2f), h * 0.56f, w - dp(2f), h - dp(2f)), h / 2, h / 2, paint)
+            ring.color = 0xB8E9F8FF.toInt(); ring.alpha = 175; ring.strokeWidth = dp(1f)
+            canvas.drawRoundRect(RectF(left + dp(0.8f), dp(0.8f), w - dp(0.8f), h - dp(0.8f)), h / 2, h / 2, ring)
+            ring.color = color; ring.alpha = 105; ring.strokeWidth = dp(1.8f)
+            canvas.drawRoundRect(RectF(left + dp(2f), dp(2f), w - dp(2f), h - dp(2f)), h / 2, h / 2, ring)
             ring.alpha = 255
 
             val cx = w - h / 2; val cy = h / 2
