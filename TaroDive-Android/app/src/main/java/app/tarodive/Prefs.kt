@@ -57,7 +57,7 @@ class Prefs(context: Context) {
     var silentMode: Boolean get() = bool("silent_mode", false); set(v) = put("silent_mode", v)
     var quietAfterActions: Boolean get() = bool("quiet_after_actions", true); set(v) = put("quiet_after_actions", v)
     /** Microphone for Live mode: "mic" (default — clean full-gain wideband mic, muted while model speaks) | "comm" (VoIP AEC). */
-    var liveMicSource: String get() = str("live_mic_source", "mic"); set(v) = put("live_mic_source", v)
+    var liveMicSource: String get() = str("live_mic_source", "comm"); set(v) = put("live_mic_source", v)
     var chatGptModel: String get() = str("chatgpt_model", ChatGptAuth.DEFAULT_MODEL); set(v) = put("chatgpt_model", v)
     /** The model list from the last sign-in or refresh, as JSON (see ChatGptModelInfo). */
     var chatGptModelsJson: String get() = str("chatgpt_models_json", ""); set(v) = put("chatgpt_models_json", v)

@@ -459,5 +459,5 @@
     <string name="switch_silent_mode">Silent mode</string>
     <string name="hint_silent_mode">Runs commands with no voice and no explanation. Confirmations, questions and errors still show as text.</string>
     <string name="switch_voice_interrupt">Interrupt by voice (Live)</string>
-    <string name="hint_voice_interrupt">Talk while the assistant speaks to stop it. Distant speech can be harder to hear. Applies to the next session.</string>
+    <string name="hint_voice_interrupt">Talk while the assistant speaks and it stops. Turn off if it cuts itself off or misses distant speech. Applies to the next session.</string>
 </resources>

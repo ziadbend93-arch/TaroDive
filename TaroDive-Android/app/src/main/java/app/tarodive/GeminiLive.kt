@@ -890,10 +890,9 @@ class GeminiLiveClient(
         if (audioTrack != null) return
         val sampleRate = 24000
         val minBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val comm = svc.prefs.liveMicSource == "comm"
         val track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(if (comm) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT)
+                .setUsage(AudioAttributes.USAGE_ASSISTANT) // the loudspeaker, not the earpiece
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build())
             .setAudioFormat(AudioFormat.Builder()
@@ -980,7 +979,7 @@ class GeminiLiveClient(
                         lastLogAt = now
                     }
                     // With no echo cancellation, the model must not hear its own voice from the speaker.
-                    if (!comm && now < playbackEndsAt + 350) continue
+                    if (aec?.enabled != true && now < playbackEndsAt + 350) continue
                     val b64 = Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)
                     send("{\"realtimeInput\":{\"audio\":{\"mimeType\":\"audio/pcm;rate=16000\",\"data\":\"$b64\"}}}")
                 }

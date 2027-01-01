@@ -459,5 +459,5 @@
     <string name="switch_silent_mode">وضع الصمت</string>
     <string name="hint_silent_mode">ينفذ الأوامر بلا صوت ولا شرح. تبقى رسائل التأكيد والأسئلة والأخطاء مكتوبة على الشاشة.</string>
     <string name="switch_voice_interrupt">المقاطعة بالصوت (Live)</string>
-    <string name="hint_voice_interrupt">تكلم أثناء حديث المساعد ليتوقف. قد يصعب سماع الصوت البعيد. يطبق من الجلسة التالية.</string>
+    <string name="hint_voice_interrupt">تكلم أثناء حديث المساعد فيتوقف. أطفئها إذا صار يقطع كلامه بنفسه أو لا يسمعك من بعيد. تطبق من الجلسة التالية.</string>
 </resources>
