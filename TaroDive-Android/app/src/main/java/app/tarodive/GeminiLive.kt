@@ -158,6 +158,7 @@ class GeminiLiveClient(
     private val intentRevision = java.util.concurrent.atomic.AtomicLong()
 
     override fun sendText(text: String) {
+        dropAudio = false
         intentRevision.incrementAndGet()
         recorder.begin()
         recorder.heard(text)
@@ -215,6 +216,15 @@ class GeminiLiveClient(
             send("{\"realtimeInput\":{\"video\":{\"mimeType\":\"image/jpeg\",\"data\":\"$b64\"}}}")
             b64.length * 3 / 4
         } else 0
+    }
+
+    override val playing get() = SystemClock.uptimeMillis() < playbackEndsAt
+
+    @Volatile private var dropAudio = false
+
+    override fun interruptReply() {
+        if (modelBusy) dropAudio = true
+        stopPlayback()
     }
 
     override fun stopPlayback() {
@@ -328,7 +338,7 @@ class GeminiLiveClient(
 
     private fun buildSetupFrame(): String {
         val behavior = if (reasoning == "MINIMAL") "BLOCKING" else "NON_BLOCKING"
-        val sys = LivePrompt.systemInstruction(ModelPromptProfile.GEMINI_LIVE, svc.prefs.quietAfterActions, svc.prefs.languageMode, svc.prefs.yoloMode) +
+        val sys = LivePrompt.systemInstruction(ModelPromptProfile.GEMINI_LIVE, svc.prefs.quietAfterActions || svc.prefs.silentMode, svc.prefs.languageMode, svc.prefs.yoloMode) +
             conversationContext().let { if (it.isEmpty()) "" else "\n\n$it" }
 
         val tools = JSONArray().put(JSONObject().put("functionDeclarations", JSONArray()
@@ -485,7 +495,7 @@ class GeminiLiveClient(
             msg.optJSONObject("toolCall")?.let { tc ->
                 modelBusy = true
                 lastActivityAt = now
-                if (svc.prefs.quietAfterActions && isPhoneAction(tc) && !actionMode) {
+                if ((svc.prefs.quietAfterActions || svc.prefs.silentMode) && isPhoneAction(tc) && !actionMode) {
                     // The rule of the app: an action gets no spoken reply. The model does not obey this rule by itself.
                     actionMode = true
                     stopPlayback()
@@ -502,7 +512,7 @@ class GeminiLiveClient(
             }
             sc.optJSONObject("inputTranscription")?.optStringOrNull("text")?.takeIf { it.isNotEmpty() }?.let { piece ->
                 lastActivityAt = now
-                if (freshUtterance) { freshUtterance = false; actionMode = false; quietAudio.reset() }
+                if (freshUtterance) { freshUtterance = false; actionMode = false; dropAudio = false; quietAudio.reset() }
                 if (turnEnded) {
                     userTurn.setLength(0)
                     turnEnded = false
@@ -561,6 +571,7 @@ class GeminiLiveClient(
                 agentTurn.setLength(0)
                 if (!finished) return
                 modelBusy = false
+                dropAudio = false
                 turnEnded = true
                 recordTurn()
                 if (lastPromptTokens > 0) L.i(TAG, "live: input tokens of this turn: $lastPromptTokens")
@@ -907,6 +918,7 @@ class GeminiLiveClient(
     }
 
     private fun playPcm(bytes: ByteArray) {
+        if (dropAudio || svc.prefs.silentMode) return
         val now = SystemClock.uptimeMillis()
         playbackEndsAt = maxOf(playbackEndsAt, now) + bytes.size / 48L // 24 kHz, 16 bit: 48 bytes for each ms
         playQueue.offer(bytes)

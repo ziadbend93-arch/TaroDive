@@ -456,4 +456,8 @@
     <string name="about_phonedive_credit">TaroDive مبني على PhoneDive. المؤلف الأصلي: Omar Altamimi. حقوق النشر (C) 2026 Omar Altamimi.</string>
     <string name="about_phonedive_author_link">موقع Omar Altamimi ↗</string>
     <string name="about_phonedive_repo_link">مستودع PhoneDive الأصلي ↗</string>
+    <string name="switch_silent_mode">وضع الصمت</string>
+    <string name="hint_silent_mode">ينفذ الأوامر بلا صوت ولا شرح. تبقى رسائل التأكيد والأسئلة والأخطاء مكتوبة على الشاشة.</string>
+    <string name="switch_voice_interrupt">المقاطعة بالصوت (Live)</string>
+    <string name="hint_voice_interrupt">تكلم أثناء حديث المساعد ليتوقف. قد يصعب سماع الصوت البعيد. يطبق من الجلسة التالية.</string>
 </resources>

@@ -434,6 +434,13 @@ class MainActivity : Activity() {
 
         voiceCard.addView(divider(), lp(top = 4, bottom = 6))
         voiceCard.addView(switchRow(getString(R.string.switch_volume_ptt), prefs.volumePtt) { prefs.volumePtt = it })
+        voiceCard.addView(switchRow(getString(R.string.switch_silent_mode), prefs.silentMode) { prefs.silentMode = it })
+        voiceCard.addView(mutedText(getString(R.string.hint_silent_mode)), lp(bottom = 8))
+        voiceCard.addView(switchRow(getString(R.string.switch_voice_interrupt), prefs.liveMicSource == "comm") {
+            prefs.liveMicSource = if (it) "comm" else "mic"
+            AgentService.instance?.applySettings()
+        })
+        voiceCard.addView(mutedText(getString(R.string.hint_voice_interrupt)), lp(bottom = 8))
         voiceCard.addView(switchRow(getString(R.string.switch_quiet_after_actions), prefs.quietAfterActions) { prefs.quietAfterActions = it })
         voiceCard.addView(mutedText(getString(R.string.hint_quiet_after_actions)), lp(bottom = 8))
         if (Build.VERSION.SDK_INT >= 33) {

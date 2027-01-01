@@ -39,7 +39,7 @@ object QuickCommandMatcher {
         QuickCommand.Quiet to setOf(
             "be quiet", "stop talking", "dont talk", "don t talk", "quiet", "silence",
             "mute", "shut up", "stop speaking", "no voice", "talk less", "silent mode",
-            "اسكت", "صامت", "بدون صوت", "لا تحكي", "اكتمل", "كتم الصوت", "كتم",
+            "اسكت", "صامت", "وضع الصمت", "الوضع الصامت", "بدون صوت", "لا تحكي", "اكتمل", "كتم الصوت", "كتم",
         ),
         QuickCommand.Talk to setOf(
             "talk to me", "speak", "speak up", "unmute", "talk back", "speak to me", "voice on",

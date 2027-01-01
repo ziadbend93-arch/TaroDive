@@ -47,6 +47,10 @@ interface LiveSession {
     fun confirmTapped(yes: Boolean)
     fun pushScreenIfChanged(force: Boolean = false)
     fun stopPlayback()
+    /** True while a reply of the model plays. */
+    val playing: Boolean get() = false
+    /** Stops the reply that plays now, including the audio of it that still arrives. */
+    fun interruptReply() = stopPlayback()
     /** Android just hid the front app from the screen share. */
     fun onHiddenFromShare() {}
     fun close()
@@ -171,6 +175,7 @@ class OpenAIRealtimeClient(
     private val intentRevision = java.util.concurrent.atomic.AtomicLong()
 
     override fun sendText(text: String) {
+        dropAudio = false
         intentRevision.incrementAndGet()
         recorder.begin()
         recorder.heard(text)
@@ -234,6 +239,15 @@ class OpenAIRealtimeClient(
                 .toString())
             b64.length * 3 / 4
         } else 0
+    }
+
+    override val playing get() = SystemClock.uptimeMillis() < playbackEndsAt
+
+    @Volatile private var dropAudio = false
+
+    override fun interruptReply() {
+        if (modelBusy) dropAudio = true
+        stopPlayback()
     }
 
     override fun stopPlayback() {
@@ -338,7 +352,7 @@ class OpenAIRealtimeClient(
     }
 
     private fun buildSessionUpdate(): String {
-        val sys = LivePrompt.systemInstruction(ModelPromptProfile.OPENAI_REALTIME, svc.prefs.quietAfterActions, svc.prefs.languageMode, svc.prefs.yoloMode) +
+        val sys = LivePrompt.systemInstruction(ModelPromptProfile.OPENAI_REALTIME, svc.prefs.quietAfterActions || svc.prefs.silentMode, svc.prefs.languageMode, svc.prefs.yoloMode) +
             conversationContext().let { if (it.isEmpty()) "" else "\n\n$it" }
         val tools = JSONArray()
             .put(JSONObject()
@@ -462,7 +476,7 @@ class OpenAIRealtimeClient(
                     val delta = ev.optStringOrNull("delta").orEmpty()
                     if (delta.isNotEmpty()) {
                         lastActivityAt = now
-                        if (freshUtterance) { freshUtterance = false; actionMode = false }
+                        if (freshUtterance) { freshUtterance = false; actionMode = false; dropAudio = false }
                         userTurn.append(delta)
                         val clean = userTurn.toString().trim()
                         if (clean.isNotEmpty()) onUserTranscript(clean)
@@ -470,7 +484,7 @@ class OpenAIRealtimeClient(
                 }
                 "conversation.item.input_audio_transcription.completed" -> {
                     lastActivityAt = now
-                    if (freshUtterance) { freshUtterance = false; actionMode = false }
+                    if (freshUtterance) { freshUtterance = false; actionMode = false; dropAudio = false }
                     val transcript = ev.optStringOrNull("transcript").orEmpty().trim()
                     if (transcript.isNotEmpty()) {
                         onUserTranscript(transcript)
@@ -514,7 +528,7 @@ class OpenAIRealtimeClient(
                     val name = ev.optString("name")
                     val argsStr = ev.optString("arguments", "{}")
                     if (callId.isBlank() || name.isBlank()) return
-                    if (svc.prefs.quietAfterActions && isPhoneAction(name, argsStr) && !actionMode) {
+                    if ((svc.prefs.quietAfterActions || svc.prefs.silentMode) && isPhoneAction(name, argsStr) && !actionMode) {
                         actionMode = true
                         stopPlayback()
                         svc.overlay.hideAnswer()
@@ -524,6 +538,7 @@ class OpenAIRealtimeClient(
                 }
                 "response.done" -> {
                     modelBusy = false
+                    dropAudio = false
                     lastActivityAt = now
                     val said = agentTurn.toString().trim()
                     if (said.isNotEmpty()) {
@@ -847,6 +862,7 @@ class OpenAIRealtimeClient(
     }
 
     private fun playPcm(bytes: ByteArray) {
+        if (dropAudio || svc.prefs.silentMode) return
         val now = SystemClock.uptimeMillis()
         playbackEndsAt = maxOf(playbackEndsAt, now) + bytes.size / 48L
         playQueue.offer(bytes)

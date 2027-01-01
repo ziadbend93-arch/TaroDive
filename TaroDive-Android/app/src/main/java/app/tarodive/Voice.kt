@@ -198,6 +198,10 @@ class Voice(private val context: Context, private val prefs: Prefs, private val 
 
     fun quiet() { onMain { tts.stop() } }
 
+    val speaking get() = tts.speaking
+
+    fun interruptSpeech() { onMain { tts.interrupt() } }
+
     private fun create() {
         runCatching { recognizer?.destroy() }
         recognizer = if (onDevice && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))

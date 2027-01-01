@@ -456,4 +456,8 @@
     <string name="about_phonedive_credit">TaroDive is based on PhoneDive. Original author: Omar Altamimi. Copyright (C) 2026 Omar Altamimi.</string>
     <string name="about_phonedive_author_link">Omar Altamimi website ↗</string>
     <string name="about_phonedive_repo_link">Original PhoneDive repository ↗</string>
+    <string name="switch_silent_mode">Silent mode</string>
+    <string name="hint_silent_mode">Runs commands with no voice and no explanation. Confirmations, questions and errors still show as text.</string>
+    <string name="switch_voice_interrupt">Interrupt by voice (Live)</string>
+    <string name="hint_voice_interrupt">Talk while the assistant speaks to stop it. Distant speech can be harder to hear. Applies to the next session.</string>
 </resources>

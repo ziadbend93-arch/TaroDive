@@ -69,7 +69,7 @@ class TtsEngine(private val context: Context, private val prefs: Prefs) {
 
     /** Speaks a brief offline system voice cue (0ms, no network) for safety confirmation prompts. */
     fun speakCue(text: String, after: (() -> Unit)? = null) {
-        if (text.isBlank()) {
+        if (text.isBlank() || prefs.silentMode) {
             after?.invoke()
             return
         }
@@ -83,7 +83,7 @@ class TtsEngine(private val context: Context, private val prefs: Prefs) {
 
     fun speak(text: String, force: Boolean = false, after: (() -> Unit)? = null) {
         val mode = prefs.ttsMode
-        if ((!force && mode == "off") || text.isBlank()) {
+        if ((!force && (mode == "off" || prefs.silentMode)) || text.isBlank()) {
             after?.invoke()
             return
         }
@@ -107,6 +107,13 @@ class TtsEngine(private val context: Context, private val prefs: Prefs) {
         runCatching { sysTts?.stop() }
         speaking = false
         onDone = null
+    }
+
+    /** Stops the speech now and continues as if it had ended, so listening starts again. */
+    fun interrupt() {
+        val cb = onDone
+        stop()
+        cb?.invoke()
     }
 
     fun release() {

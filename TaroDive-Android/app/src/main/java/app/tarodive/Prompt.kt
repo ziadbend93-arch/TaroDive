@@ -15,6 +15,7 @@ class Task(val id: String, var text: String) {
     var extraContext: String? = null
     var lastAgentMessage: String? = null
     var lastApp: String = ""
+    var acted = false
 }
 
 object Prompt {

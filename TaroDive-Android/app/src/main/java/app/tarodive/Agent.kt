@@ -245,7 +245,7 @@ class Agent(private val svc: AgentService) {
         if (next.queue) {
             queuedRequests.addLast(next.text)
             log("queue (${queuedRequests.size}): ${next.text}")
-            svc.overlay.agentText(uiRes.getString(R.string.busy_queued, queuedRequests.size, next.text), 2500)
+            if (!prefs.silentMode) svc.overlay.agentText(uiRes.getString(R.string.busy_queued, queuedRequests.size, next.text), 2500)
             return true
         }
         val task = current ?: return false
@@ -395,6 +395,16 @@ class Agent(private val svc: AgentService) {
             svc.overlay.state(AgentState.IDLE)
             return
         }
+        // While the assistant speaks, the first tap stops the speech. The next tap stops the task.
+        val live = liveClient
+        if (live?.playing == true) {
+            live.interruptReply()
+            return
+        }
+        if (svc.voice.speaking) {
+            svc.voice.interruptSpeech()
+            return
+        }
         if (busy || reply != null) {
             stopTask(spoken = false)
             return
@@ -450,7 +460,7 @@ class Agent(private val svc: AgentService) {
         lastUserTouch = now
         if (first) {
             log("user took over")
-            svc.overlay.agentText(Prompt.tookOver(svc, userArabic), 2000)
+            if (!prefs.silentMode) svc.overlay.agentText(Prompt.tookOver(svc, userArabic), 2000)
             turnJob?.cancel(CancellationException("touch"))
         }
     }
@@ -479,7 +489,7 @@ class Agent(private val svc: AgentService) {
         } else {
             svc.overlay.state(restState())
         }
-        if (wasBusy) svc.overlay.agentText(Prompt.stopped(svc, userArabic), 1500)
+        if (wasBusy && !prefs.silentMode) svc.overlay.agentText(Prompt.stopped(svc, userArabic), 1500)
     }
 
     fun shutdown() {
@@ -583,14 +593,13 @@ class Agent(private val svc: AgentService) {
     }
 
     private fun setSpokenQuiet(quiet: Boolean) {
-        prefs.quietAfterActions = quiet
+        prefs.silentMode = quiet
         if (quiet) {
-            prefs.ttsMode = "off"
             svc.voice.quiet()
             liveClient?.stopPlayback()
             svc.overlay.agentText(uiRes.getString(R.string.quick_muted_replies), 2000)
         } else {
-            prefs.ttsMode = if (!prefs.geminiKey.isNullOrBlank()) "gemini_tts" else "system"
+            if (prefs.ttsMode == "off") prefs.ttsMode = if (!prefs.geminiKey.isNullOrBlank()) "gemini_tts" else "system"
             val msg = uiRes.getString(R.string.quick_voice_on)
             svc.overlay.agentText(msg, 2000)
             svc.voice.say(msg, force = true)
@@ -622,7 +631,7 @@ class Agent(private val svc: AgentService) {
                 if (confirmQuestion != null && !prefs.yoloMode) {
                     val outcome = confirmWithUser(confirmQuestion)
                     if (outcome != ConfirmOutcome.APPROVED) {
-                        svc.overlay.agentText(Prompt.declined(svc, userArabic), 1800)
+                        if (!prefs.silentMode) svc.overlay.agentText(Prompt.declined(svc, userArabic), 1800)
                         return@launch
                     }
                 }
@@ -821,6 +830,7 @@ class Agent(private val svc: AgentService) {
                     val cmd = Grammar.parse("open ${Observation.quote(openFirst)}")!!
                     val out = svc.executor.run(cmd, svc.screen.tree())
                     task.log += "${cmd.raw} -> ${out.note}"
+                    task.acted = true
                     if (out.ok) task.trace += MacroStep(pkg = "", verb = "open", text = openFirst)
                     prefetch?.cancel(); prefetch = null
                     val pkg = out.note.removePrefix("opened ").takeIf { out.ok }
@@ -1095,8 +1105,11 @@ class Agent(private val svc: AgentService) {
                 val anchorBounds = cmd.ref?.let { obs.element(it)?.bounds }
                 log("answer: $s")
                 task.lastAgentMessage = s
-                svc.overlay.showAnswer(s, anchorBounds = anchorBounds, onFollowUp = { sendFollowUp(it) })
-                svc.voice.say(s)
+                // Silent mode: a report after an action stays hidden. The answer to a question still shows.
+                if (!prefs.silentMode || !task.acted) {
+                    svc.overlay.showAnswer(s, anchorBounds = anchorBounds, onFollowUp = { sendFollowUp(it) })
+                    svc.voice.say(s)
+                }
                 task.log += "answered"
                 return null
             }
@@ -1163,7 +1176,7 @@ class Agent(private val svc: AgentService) {
                     }
                     is ConfirmOutcome.DECLINED -> {
                         task.log += "confirm ${Observation.quote(what)} -> declined"
-                        svc.overlay.agentText(Prompt.declined(svc, arabic), 1800)
+                        if (!prefs.silentMode) svc.overlay.agentText(Prompt.declined(svc, arabic), 1800)
                         return End.STOPPED
                     }
                 }
@@ -1251,7 +1264,7 @@ class Agent(private val svc: AgentService) {
                     }
                     is ConfirmOutcome.DECLINED -> {
                         task.log += "safety check for ${Observation.quote(label)} -> declined"
-                        svc.overlay.agentText(Prompt.declined(svc, arabic), 1800)
+                        if (!prefs.silentMode) svc.overlay.agentText(Prompt.declined(svc, arabic), 1800)
                         return End.STOPPED
                     }
                 }
@@ -1275,6 +1288,7 @@ class Agent(private val svc: AgentService) {
         if (verification != null && out.ok && uiChanged == false) {
             task.notes += "Verification: ${cmd.verb} on \"${targetLabel.take(50)}\" reported success, but no visible UI change was observed. Do not assume the requested state changed."
         }
+        task.acted = true
         task.log += "${cmd.raw} -> ${out.note}"
         lastTaskSummary = "${cmd.raw} -> ${out.note}"
         if (out.ok) {
