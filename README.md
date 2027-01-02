@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/1798890641674.jpg" width="100%" alt="TaroDive promotional banner">
+
 <img src="docs/logo.png" width="150" alt="TaroDive logo">
 
 # TaroDive
