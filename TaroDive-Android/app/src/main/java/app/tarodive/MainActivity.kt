@@ -706,6 +706,32 @@ class MainActivity : Activity() {
         launchSessionWithOptionalProjection(svc, wantVoice)
     }
 
+    private fun showCustomWakeWordDialog() {
+        val input = android.widget.EditText(this).apply {
+            setSingleLine(true)
+            hint = "e.g. Hello Taro"
+            setText(prefs.customWakeWord)
+            setSelection(text.length)
+            setPadding(dp(20f), dp(12f), dp(20f), dp(12f))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Custom wake phrase")
+            .setMessage("Leave empty to use the built-in Hey Jarvis phrase. Custom phrases use Android speech recognition; on-device recognition is preferred when available.")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                prefs.customWakeWord = input.text.toString()
+                AgentService.instance?.applySettings()
+                refresh()
+            }
+            .setNeutralButton("Use Hey Jarvis") { _, _ ->
+                prefs.customWakeWord = ""
+                AgentService.instance?.applySettings()
+                refresh()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun submitRequest(svc: AgentService, text: String) {
         if (!svc.sessionOn) {
             pendingRequest = text
@@ -1406,6 +1432,7 @@ class MainActivity : Activity() {
             showChoices(anchor, modes.map { (m, icon) ->
                 Choice(getString(m.second), getString(m.third), icon, m.first == prefs.micMode) {
                     prefs.micMode = m.first
+                    if (m.first == "wake") showCustomWakeWordDialog()
                     AgentService.instance?.applySettings()
                     refresh()
                 }

@@ -95,6 +95,7 @@ class Agent(private val svc: AgentService) {
             svc.overlay.userText(txt)
         }
         val onAgentCb: (String) -> Unit = { txt ->
+            svc.showReplyNotification(txt)
             svc.overlay.showAnswer(txt, anchorBounds = null, onFollowUp = { sendFollowUp(it) })
         }
         val onRmsCb: (Float) -> Unit = { rms -> svc.overlay.level(rms) }
