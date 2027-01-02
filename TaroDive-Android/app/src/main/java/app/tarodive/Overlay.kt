@@ -50,17 +50,17 @@ import kotlin.math.sin
 
 /** Minimal, clear pill states — IDLE and WAKE collapse into a sleek 44dp orb with zero text clutter. */
 enum class AgentState(val color: Int, val labelRes: Int) {
-    IDLE(0xFF666B85.toInt(), 0),
-    WAKE(0xFF8D79D7.toInt(), 0),
-    LISTENING(0xFF6E55C9.toInt(), R.string.state_listening),
-    FOLLOW_UP(0xFF3E9FB4.toInt(), R.string.state_follow_up),
-    HEARING(0xFF4DBBD0.toInt(), R.string.state_listening),
-    FINISHING(0xFF4DBBD0.toInt(), R.string.state_processing),
-    THINKING(0xFFD9649A.toInt(), R.string.state_thinking),
-    ACTING(0xFF28707F.toInt(), R.string.state_acting),
-    WAITING(0xFFB85F83.toInt(), R.string.state_confirm),
-    RECORDING(0xFFC4456B.toInt(), R.string.state_recording),
-    DONE(0xFF28707F.toInt(), R.string.state_done),
+    IDLE(0xFF4D5870.toInt(), 0),
+    WAKE(0xFF5C7CB8.toInt(), 0),
+    LISTENING(0xFF2C4678.toInt(), R.string.state_listening),
+    FOLLOW_UP(0xFF4A6FA8.toInt(), R.string.state_follow_up),
+    HEARING(0xFF6C8CC4.toInt(), R.string.state_listening),
+    FINISHING(0xFF6C8CC4.toInt(), R.string.state_processing),
+    THINKING(0xFF6D5F9E.toInt(), R.string.state_thinking),
+    ACTING(0xFF1F2F57.toInt(), R.string.state_acting),
+    WAITING(0xFF5C6B9A.toInt(), R.string.state_confirm),
+    RECORDING(0xFFA3394A.toInt(), R.string.state_recording),
+    DONE(0xFF1F2F57.toInt(), R.string.state_done),
 }
 
 /**
@@ -90,7 +90,6 @@ class Overlay(private val svc: AgentService) {
     private var endPill: View? = null
 
     fun show() {
-        DivePalette.use(svc)
         if (shown) return
         shown = true
         dismissEndPill()
@@ -147,7 +146,7 @@ class Overlay(private val svc: AgentService) {
             background = GradientDrawable().apply {
                 setColor(DivePalette.OVERLAY_FILL)
                 cornerRadius = dp(24f)
-                setStroke(maxOf(1, dp(1f).toInt()), 0x406E55C9)
+                setStroke(maxOf(1, dp(1f).toInt()), 0x402C4678)
             }
             text = message
             textSize = 13.5f
@@ -186,7 +185,6 @@ class Overlay(private val svc: AgentService) {
     private var answerInput: EditText? = null
 
     fun showAnswer(text: String, anchorBounds: Rect? = null, onFollowUp: (String) -> Unit) = main.post {
-        DivePalette.use(svc)
         hideAnswerNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
@@ -213,7 +211,7 @@ class Overlay(private val svc: AgentService) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val grab = View(svc).apply {
-            background = GradientDrawable().apply { setColor(0x406E55C9); cornerRadius = dp(3f) }
+            background = GradientDrawable().apply { setColor(0x402C4678); cornerRadius = dp(3f) }
         }
         val grabWrap = LinearLayout(svc).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -225,7 +223,7 @@ class Overlay(private val svc: AgentService) {
             textSize = 12f
             setTextColor(DivePalette.DETAIL)
             setPadding(dp(10f).toInt(), dp(5f).toInt(), dp(10f).toInt(), dp(5f).toInt())
-            background = GradientDrawable().apply { setColor(0x146E55C9); cornerRadius = dp(10f) }
+            background = GradientDrawable().apply { setColor(0x142C4678); cornerRadius = dp(10f) }
             setOnClickListener { it.diveTick(); onClick() }
         }
         header.addView(grabWrap)
@@ -353,7 +351,6 @@ class Overlay(private val svc: AgentService) {
     }
 
     private fun showCommandBarNow() {
-        DivePalette.use(svc)
         hideCommandBarNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
@@ -365,7 +362,7 @@ class Overlay(private val svc: AgentService) {
             setPadding(pad, dp(12f).toInt(), pad, pad)
             background = GradientDrawable().apply {
                 setColor(DivePalette.OVERLAY_FILL)
-                setStroke(dp(1f).toInt(), 0x406E55C9)
+                setStroke(dp(1f).toInt(), 0x402C4678)
                 cornerRadius = dp(22f)
             }
             layoutDirection = if (uiRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -458,7 +455,6 @@ class Overlay(private val svc: AgentService) {
     // ---- Confirm Card (6s auto-proceed countdown or manual explicit confirm for passwords) ----
 
     fun showConfirm(question: String, yes: String, no: String, autoProceedSec: Int = 6) = main.post {
-        DivePalette.use(svc)
         hideConfirmNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val rtl = Words.hasArabic(question) || Strings.isRtl(svc.prefs.appLanguage)
@@ -469,7 +465,7 @@ class Overlay(private val svc: AgentService) {
             val pad = dp(16f).toInt(); setPadding(pad, pad, pad, dp(12f).toInt())
             background = GradientDrawable().apply {
                 setColor(DivePalette.OVERLAY_FILL)
-                setStroke(dp(1.5f).toInt(), if (isAuto) 0xCC9B6BB7.toInt() else 0xAAB85F83.toInt())
+                setStroke(dp(1.5f).toInt(), if (isAuto) 0xCC3B5488.toInt() else 0xAA5C6B9A.toInt())
                 cornerRadius = dp(22f)
             }
             layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -481,7 +477,7 @@ class Overlay(private val svc: AgentService) {
         val subtitle = TextView(svc).apply {
             text = if (isAuto) uiRes.getString(R.string.confirm_countdown_fmt, autoProceedSec)
                    else uiRes.getString(R.string.confirm_say_yes_no)
-            textSize = 12.5f; setTextColor(if (isAuto) 0xFF7A4F96.toInt() else DivePalette.MUTED)
+            textSize = 12.5f; setTextColor(if (isAuto) 0xFF3B5488.toInt() else DivePalette.MUTED)
             textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             setPadding(0, dp(4f).toInt(), 0, 0)
         }
@@ -512,7 +508,7 @@ class Overlay(private val svc: AgentService) {
         val cancelLabel = if (isAuto) uiRes.getString(R.string.btn_cancel) else no
         val proceedLabel = if (isAuto) uiRes.getString(R.string.confirm_proceed_now) else yes
         row.addView(
-            button(cancelLabel, 0xFFC4456B.toInt(), false),
+            button(cancelLabel, 0xFFA3394A.toInt(), false),
             LinearLayout.LayoutParams(0, dp(44f).toInt(), 1f).apply { marginEnd = dp(10f).toInt() }
         )
         row.addView(
@@ -703,7 +699,7 @@ class Overlay(private val svc: AgentService) {
             val back = if (vertical) (if (dy <= 0) 1f else -1f) else (if (dx <= 0) 1f else -1f)
             val head = if (vertical) sweepFrom[1] + dy * eased else sweepFrom[0] + dx * eased
             val start = head - back * dp(56f); val end = head + back * dp(130f)
-            val colors = intArrayOf(0x0000F5A0, 0xAA00F5A0.toInt(), 0x7700D9F5, 0x447B61FF, 0x007B61FF)
+            val colors = intArrayOf(0x003B5488, 0xAA3B5488.toInt(), 0x778AA0D6, 0x441F2F57, 0x001F2F57)
             val stops = floatArrayOf(0f, .3f, .55f, .8f, 1f)
             band.shader = if (vertical) LinearGradient(0f, start, 0f, end, colors, stops, Shader.TileMode.CLAMP)
                 else LinearGradient(start, 0f, end, 0f, colors, stops, Shader.TileMode.CLAMP)
@@ -712,8 +708,8 @@ class Overlay(private val svc: AgentService) {
             val low = minOf(start, end); val high = maxOf(start, end)
             val screenW = offset[0] + width.toFloat(); val screenH = offset[1] + height.toFloat()
             if (vertical) canvas.drawRect(0f, low, screenW, high, band) else canvas.drawRect(low, 0f, high, screenH, band)
-            fill.color = 0xFF00F5A0.toInt(); fill.alpha = (235 * fade).toInt()
-            fill.setShadowLayer(dp(10f), 0f, 0f, 0xFF00F5A0.toInt())
+            fill.color = 0xFF3B5488.toInt(); fill.alpha = (235 * fade).toInt()
+            fill.setShadowLayer(dp(10f), 0f, 0f, 0xFF3B5488.toInt())
             if (vertical) canvas.drawRect(screenW * .1f, head - dp(1f), screenW * .9f, head + dp(1f), fill)
             else canvas.drawRect(head - dp(1f), screenH * .1f, head + dp(1f), screenH * .9f, fill)
             fill.clearShadowLayer(); fill.alpha = 255
@@ -735,13 +731,13 @@ class Overlay(private val svc: AgentService) {
             glow.shader = sweep
             glow.alpha = (255 * alpha).toInt()
             glow.strokeWidth = dp(3f) + dp(5f) * press
-            glow.setShadowLayer(dp(12f) + dp(18f) * press, 0f, 0f, Color.argb((230 * alpha).toInt(), 0, 217, 245))
+            glow.setShadowLayer(dp(12f) + dp(18f) * press, 0f, 0f, Color.argb((230 * alpha).toInt(), 138, 160, 214))
             canvas.drawRoundRect(rect, corner, corner, glow)
             glow.clearShadowLayer(); glow.shader = null
             if (focusPress && age in 150L..750L) {
                 val q = (age - 150) / 600f
                 val out = RectF(focusRect); out.inset(-dp(40f) * q, -dp(30f) * q)
-                glow.color = 0xFF00F5A0.toInt(); glow.alpha = (220 * (1 - q)).toInt(); glow.strokeWidth = dp(2f)
+                glow.color = 0xFF3B5488.toInt(); glow.alpha = (220 * (1 - q)).toInt(); glow.strokeWidth = dp(2f)
                 canvas.drawRoundRect(out, corner + dp(24f) * q, corner + dp(24f) * q, glow)
             }
             return true
@@ -799,7 +795,7 @@ class Overlay(private val svc: AgentService) {
             // 2. Highlight Boxes
             for (b in boxes) {
                 val rf = RectF(b.rect)
-                fill.color = 0x226E55C9; canvas.drawRoundRect(rf, dp(12f), dp(12f), fill)
+                fill.color = 0x222C4678; canvas.drawRoundRect(rf, dp(12f), dp(12f), fill)
                 stroke.color = DivePalette.SKY_BLUE; stroke.strokeWidth = dp(3f)
                 canvas.drawRoundRect(rf, dp(12f), dp(12f), stroke)
                 b.label?.takeIf { it.isNotBlank() }?.let { pillLabel(canvas, it, rf.centerX(), rf.top - dp(16f)) }
@@ -849,7 +845,7 @@ class Overlay(private val svc: AgentService) {
                 val left = dp(if (shown) 88f else 16f)
                 val padX = dp(16f); val padY = dp(12f)
                 val maxW = (width - left - dp(20f) - padX * 2).toInt().coerceAtLeast(1)
-                text.color = Color.WHITE
+                text.color = DivePalette.INK
                 text.textSize = dp(16f)
                 val layout = StaticLayout.Builder.obtain(b, 0, b.length, text, maxW)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(4)
@@ -862,11 +858,11 @@ class Overlay(private val svc: AgentService) {
                 val box = RectF(left, top, left + lw + padX * 2, top + boxH)
                 val r = dp(26f); val tail = dp(8f)
                 val shape = Path().apply { addRoundRect(box, floatArrayOf(r, r, r, r, r, r, tail, tail), Path.Direction.CW) }
-                fill.color = 0xE616123C.toInt()
-                fill.setShadowLayer(dp(12f), 0f, dp(4f), 0x66140A3C)
+                fill.color = 0xF2FFFFFF.toInt()
+                fill.setShadowLayer(dp(12f), 0f, dp(4f), 0x401F2F57)
                 canvas.drawPath(shape, fill)
                 fill.clearShadowLayer()
-                stroke.color = 0x66FFFFFF; stroke.strokeWidth = dp(1f)
+                stroke.color = 0x332C4678; stroke.strokeWidth = dp(1f)
                 canvas.drawPath(shape, stroke)
                 canvas.save()
                 val shift = if (layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT) maxW - lw else 0f
@@ -965,14 +961,14 @@ class Overlay(private val svc: AgentService) {
             blob.reset()
             blob.addRoundRect(body, radii, Path.Direction.CW)
 
-            paint.color = 0xB34B3C9E.toInt()
-            paint.setShadowLayer(dp(16f), 0f, dp(6f), 0x801E0A50.toInt())
+            paint.color = 0xD93B5488.toInt()
+            paint.setShadowLayer(dp(16f), 0f, dp(6f), 0x591F2F57)
             canvas.drawPath(blob, paint)
             paint.clearShadowLayer()
-            // Glass: white light, violet, then cyan, at 150 degrees.
+            // Glass: white light, sapphire, then navy, at 150 degrees.
             paint.color = Color.BLACK
             paint.shader = LinearGradient(body.left, body.top, body.right, body.bottom,
-                intArrayOf(0xB3FFFFFF.toInt(), 0x739678FF, 0x8C50DCF0.toInt()), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
+                intArrayOf(0xB3FFFFFF.toInt(), 0x595C7CB8, 0x991F2F57.toInt()), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
             canvas.drawPath(blob, paint)
             paint.shader = RadialGradient(body.centerX(), body.centerY(), maxOf(w, h) / 2,
                 intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0xA6FFFFFF.toInt()), floatArrayOf(0f, .62f, 1f), Shader.TileMode.CLAMP)
@@ -1000,7 +996,7 @@ class Overlay(private val svc: AgentService) {
                 val t = (1 - cos((now % 2400) / 2400.0 * 2 * Math.PI).toFloat()) / 2
                 val rad = dp(12f) * (1f - .2f * t)
                 val dx = x + dp(70f) + dp(7f) * t
-                paint.color = 0x99B9A8FF.toInt()
+                paint.color = 0xB38AA0D6.toInt()
                 canvas.drawCircle(dx, cy + dp(16f), rad, paint)
                 ring.color = 0xCCFFFFFF.toInt(); ring.strokeWidth = dp(1.4f)
                 canvas.drawCircle(dx, cy + dp(16f), rad - dp(1f), ring)
@@ -1122,7 +1118,7 @@ class Overlay(private val svc: AgentService) {
         const val DROP_H = 112f
         const val SWEEP_FADE_MS = 450L
         const val FOCUS_MS = 1100L
-        val AURORA = intArrayOf(0xFF00F5A0.toInt(), 0xFF00D9F5.toInt(), 0xFF7B61FF.toInt(), 0xFF00D9F5.toInt(), 0xFF00F5A0.toInt())
+        val AURORA = intArrayOf(0xFF8AA0D6.toInt(), 0xFF3B5488.toInt(), 0xFFFFFFFF.toInt(), 0xFF3B5488.toInt(), 0xFF8AA0D6.toInt())
         const val ANIM_MS = 240L
         const val MIN_DWELL_MS = 280L
     }

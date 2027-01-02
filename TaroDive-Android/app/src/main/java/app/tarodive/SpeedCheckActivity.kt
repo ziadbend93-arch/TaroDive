@@ -96,7 +96,7 @@ class SpeedCheckActivity : Activity() {
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
             background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP)
-            applySkyElevation(5f, 0x456E55C9)
+            applySkyElevation(5f, 0x452C4678)
             setOnClickListener { startBenchmark() }
         }
         copyBtn = Button(this).apply {

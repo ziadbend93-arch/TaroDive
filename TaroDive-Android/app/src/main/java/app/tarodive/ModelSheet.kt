@@ -61,7 +61,7 @@ fun Activity.showChoices(anchor: View, choices: List<Choice>) {
     val width = px(if (choices.any { it.detail.isNotEmpty() }) 292f else 232f)
     val popup = PopupWindow(scroll, width, WindowManager.LayoutParams.WRAP_CONTENT, true).apply {
         // The popup casts its shadow from the outline of this background.
-        setBackgroundDrawable(diveCardDrawable(d, 24f, 0x1F1D2038, DivePalette.SURFACE))
+        setBackgroundDrawable(diveCardDrawable(d, 24f, 0x1F131A2A, DivePalette.SURFACE))
         elevation = 18f * d
         isOutsideTouchable = true
     }
@@ -72,7 +72,7 @@ fun Activity.showChoices(anchor: View, choices: List<Choice>) {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = px(48f)
             setPadding(px(12f), px(9f), px(12f), px(9f))
-            if (choice.selected) background = GradientDrawable().apply { cornerRadius = 18f * d; setColor(0x166E55C9) }
+            if (choice.selected) background = GradientDrawable().apply { cornerRadius = 18f * d; setColor(0x162C4678) }
             isSelected = choice.selected
             setOnClickListener {
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -160,7 +160,7 @@ class ModelSheet(
             ).apply { val r = 32f * d; cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
             setPadding(dp(12f), dp(10f), dp(16f), dp(12f))
             addView(View(activity).apply {
-                background = GradientDrawable().apply { cornerRadius = 99f * d; setColor(0x331D2038) }
+                background = GradientDrawable().apply { cornerRadius = 99f * d; setColor(0x33131A2A) }
             }, LinearLayout.LayoutParams(dp(38f), dp(4f)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12f) })
             addView(columns, LinearLayout.LayoutParams(-1, fullHeight))
             setOnApplyWindowInsetsListener { v, insets ->
@@ -199,7 +199,7 @@ class ModelSheet(
                 minimumHeight = dp(56f)
                 contentDescription = p.title
                 isSelected = open
-                if (open) background = diveCardDrawable(d, 18f, 0x556E55C9, DivePalette.SURFACE)
+                if (open) background = diveCardDrawable(d, 18f, 0x552C4678, DivePalette.SURFACE)
                 addView(activity.iconView(p.icon, if (open || active) DivePalette.SKY_DEEP else DivePalette.DETAIL),
                     LinearLayout.LayoutParams(dp(22f), dp(22f)))
                 addView(TextView(activity).apply {
@@ -283,7 +283,7 @@ class ModelSheet(
         minimumHeight = dp(50f)
         setPadding(dp(14f), dp(9f), dp(12f), dp(9f))
         isSelected = selected
-        background = if (selected) diveCardDrawable(d, 18f, 0x666E55C9, DivePalette.SURFACE) else null
+        background = if (selected) diveCardDrawable(d, 18f, 0x662C4678, DivePalette.SURFACE) else null
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4f) }
         val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(text(name, 15f, DivePalette.INK, bold = selected))
@@ -297,7 +297,7 @@ class ModelSheet(
     private fun addOptions() {
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = diveCardDrawable(d, 20f, 0x141D2038, DivePalette.SURFACE)
+            background = diveCardDrawable(d, 20f, 0x14131A2A, DivePalette.SURFACE)
         }
         reasoning()?.let { (value, choices) ->
             card.addView(optionRow(str(R.string.label_reasoning), value) { row -> activity.showChoices(row, choices) })
@@ -402,7 +402,7 @@ class ModelSheet(
             setTextColor(DivePalette.INK)
             setHintTextColor(DivePalette.MUTED)
             setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
-            background = diveCardDrawable(d, 16f, 0x261D2038, DivePalette.SURFACE)
+            background = diveCardDrawable(d, 16f, 0x26131A2A, DivePalette.SURFACE)
             maskSecret()
         }
         body.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10f) })

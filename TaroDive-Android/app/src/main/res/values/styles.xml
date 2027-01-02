@@ -1,12 +1,12 @@
 <resources>
     <style name="Theme.TaroDive" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">#9A6BFF</item>
-        <item name="colorOnPrimary">#F7F3FF</item>
-        <item name="colorSecondary">#57D4DB</item>
-        <item name="colorTertiary">#E0B6D0</item>
+        <item name="colorPrimary">#2C4678</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#5C7CB8</item>
+        <item name="colorTertiary">#8AA0D6</item>
         <item name="colorSurface">#FFFFFF</item>
-        <item name="colorOnSurface">#1D2038</item>
-        <item name="android:windowBackground">#FAFAFD</item>
+        <item name="colorOnSurface">#131A2A</item>
+        <item name="android:windowBackground">#EEF0F4</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>

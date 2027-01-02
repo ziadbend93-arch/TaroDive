@@ -488,4 +488,14 @@
     <string name="update_downloading">Downloading the update…</string>
     <string name="update_failed">The update failed. Try again.</string>
     <string name="update_allow_installs">Allow TaroDive to install apps, then check again.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_memory">Memory</string>
+    <string name="hero_tap_drop">Tap the drop and talk</string>
+    <string name="memory_intro">What you ask TaroDive to remember appears here. Delete it any time.</string>
+    <string name="tile_silent">Silent mode</string>
+    <string name="tile_interrupt">Interrupt by voice</string>
+    <string name="tile_volume">Volume key to talk</string>
+    <string name="tile_off">Off</string>
+    <string name="brain_live">Talks with you and sees the screen</string>
+    <string name="brain_single">One request at a time</string>
 </resources>

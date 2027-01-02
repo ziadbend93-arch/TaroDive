@@ -488,4 +488,14 @@
     <string name="update_downloading">أنزّل التحديث…</string>
     <string name="update_failed">فشل التحديث. حاول مرة أخرى.</string>
     <string name="update_allow_installs">اسمح لـ TaroDive بتثبيت التطبيقات ثم تحقق من جديد.</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_memory">الذاكرة</string>
+    <string name="hero_tap_drop">اضغط القطرة وتكلم</string>
+    <string name="memory_intro">ما تطلب من TaroDive تذكره يظهر هنا، وتحذفه متى شئت.</string>
+    <string name="tile_silent">وضع الصمت</string>
+    <string name="tile_interrupt">المقاطعة بالكلام</string>
+    <string name="tile_volume">زر الصوت للتحدث</string>
+    <string name="tile_off">متوقف</string>
+    <string name="brain_live">يتحدث معك ويرى الشاشة</string>
+    <string name="brain_single">طلب واحد في كل مرة</string>
 </resources>
