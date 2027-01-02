@@ -51,7 +51,7 @@
     <string name="setup_block_again">ما زال مقيّدًا؟ أزل التقييد مرة أخرى</string>
     <string name="setup_picture_note">قد يختلف شكل هاتفك قليلًا.</string>
     <string name="update_title">TaroDive %1$s جاهز</string>
-    <string name="update_desc">اضغط «تحديث»، ثم افتح الملف بعد تنزيله واضغط «تحديث» مرة أخرى. تبقى إعداداتك.</string>
+    <string name="update_desc">اضغط «تحديث» ثم أكّد التثبيت. تبقى إعداداتك.</string>
     <string name="update_button">تحديث</string>
     <string name="update_none">لديك أحدث نسخة.</string>
     <string name="update_no_answer">تعذّر التحقق الآن. حاول لاحقًا.</string>
@@ -452,10 +452,7 @@
     <string name="toast_freellmapi_saved">تم حفظ إعدادات FreeLLMAPI</string>
     <string name="err_freellmapi_url">أدخل رابط خادم صالحاً يبدأ بـ http:// أو https://</string>
     <string name="f_note_freellmapi">اتصل بخادم FreeLLMAPI بعد تشغيله. استخدم رابط /v1، والنموذج الافتراضي auto.</string>
-    <string name="section_about">حول التطبيق ونَسب العمل</string>
-    <string name="about_phonedive_credit">TaroDive مبني على PhoneDive. المؤلف الأصلي: Omar Altamimi. حقوق النشر (C) 2026 Omar Altamimi.</string>
-    <string name="about_phonedive_author_link">موقع Omar Altamimi ↗</string>
-    <string name="about_phonedive_repo_link">مستودع PhoneDive الأصلي ↗</string>
+    <string name="section_about">حول</string>
     <string name="switch_silent_mode">وضع الصمت</string>
     <string name="hint_silent_mode">ينفذ فقط: بلا صوت ولا رد ولا شرح. تظهر رسائل التأكيد والأخطاء فقط.</string>
     <string name="switch_voice_interrupt">المقاطعة بالصوت (Live)</string>
@@ -487,4 +484,8 @@
     <string name="step_finishing">أنهي الخطوة</string>
     <string name="step_other">أنفذ إجراء</string>
     <string name="step_wait_done">أنتظر حتى يكمل</string>
+    <string name="update_checking">أتحقق من التحديثات…</string>
+    <string name="update_downloading">أنزّل التحديث…</string>
+    <string name="update_failed">فشل التحديث. حاول مرة أخرى.</string>
+    <string name="update_allow_installs">اسمح لـ TaroDive بتثبيت التطبيقات ثم تحقق من جديد.</string>
 </resources>

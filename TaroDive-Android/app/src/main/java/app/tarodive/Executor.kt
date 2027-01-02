@@ -139,7 +139,7 @@ class Executor(private val svc: AgentService) {
         if (!svc.isDeviceInteractiveAndUnlocked()) return Outcome(false, "screen is locked or off")
         val (x, y) = refreshPoint(cmd, obs) ?: return Outcome(false, "target missing, ambiguous, disabled or changed. Inspect the latest screen.")
         // Zero-delay tap dispatch (Joyride pattern): cursor animates in parallel instead of stalling 60ms before every tap.
-        svc.overlay.cursorTo(x, y, press = true)
+        svc.overlay.cursorTo(x, y, press = true, bounds = cmd.ref?.let { obs.element(it)?.bounds })
         val gap = MIN_TAP_GAP_MS - (SystemClock.uptimeMillis() - lastGestureEnd)
         if (gap > 0) {
             delay(gap)
@@ -150,7 +150,6 @@ class Executor(private val svc: AgentService) {
             "double" -> doubleTap(x, y)
             else -> stroke(x, y, x, y, 45)
         }
-        if (ok) svc.overlay.ripple(x, y)
         return Outcome(ok, if (ok) "${cmd.verb} done" else "${cmd.verb} failed")
     }
 
@@ -178,6 +177,7 @@ class Executor(private val svc: AgentService) {
         val okHold = dispatch(GestureDescription.Builder().addStroke(hold).build(), 260, x1, y1)
         if (!okHold) return Outcome(false, "drag hold failed")
         svc.overlay.cursorTo(x2, y2, press = false)
+        svc.overlay.sweep(x1, y1, x2, y2, 380)
         val move = hold.continueStroke(Path().apply { moveTo(x1, y1); lineTo(x2, y2) }, 0, 380, false)
         val okMove = dispatch(GestureDescription.Builder().addStroke(move).build(), 380, x2, y2)
         return Outcome(okMove, if (okMove) "dragged" else "drag failed")
@@ -847,7 +847,7 @@ class Executor(private val svc: AgentService) {
         val (w, h) = svc.screen.size()
         fun cx(v: Float) = v.coerceIn(1f, w - 2f)
         fun cy(v: Float) = v.coerceIn(1f, h - 2f)
-        svc.overlay.cursorTo(cx(x1), cy(y1), press = false)
+        svc.overlay.sweep(cx(x1), cy(y1), cx(x2), cy(y2), ms)
         return stroke(cx(x1), cy(y1), cx(x2), cy(y2), ms)
     }
 
@@ -867,7 +867,6 @@ class Executor(private val svc: AgentService) {
                 val y = (gesture.y.toFloat() * (h - 1)).coerceIn(1f, h - 2f)
                 svc.overlay.cursorTo(x, y, press = true)
                 val ok = stroke(x, y, x, y, 45)
-                if (ok) svc.overlay.ripple(x, y)
                 ok
             }
             is SkydiveGesture.Drag -> if (gesture.via.isNotEmpty()) {

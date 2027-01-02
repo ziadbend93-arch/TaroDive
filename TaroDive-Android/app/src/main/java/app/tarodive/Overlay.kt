@@ -6,8 +6,6 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.LinearGradient
 import android.graphics.Canvas
 import android.graphics.SweepGradient
@@ -113,14 +111,14 @@ class Overlay(private val svc: AgentService) {
         wm.addView(canvasView, full)
         val (_, h) = svc.screen.size()
         pillParams = WindowManager.LayoutParams(
-            dp(PILL_H + 12f).toInt(), dp(PILL_H).toInt(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            dp(DROP_W).toInt(), dp(DROP_H).toInt(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = dp(10f).toInt()
-            y = (h * 0.62f).toInt()
+            gravity = Gravity.TOP or Gravity.LEFT
+            x = 0
+            y = (h * 0.55f).toInt()
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             setFitInsetsTypes(0)
             title = "TaroDive pill"
@@ -628,8 +626,10 @@ class Overlay(private val svc: AgentService) {
         DiveLevel.set(level)
         pill.target = level; canvasView.invalidate()
     }
-    fun cursorTo(x: Float, y: Float, press: Boolean = false) = main.post { canvasView.flyTo(x, y, press) }
-    fun ripple(x: Float, y: Float) = main.post { canvasView.ripple(x, y) }
+    /** Lights up the element that the next action uses. Without [bounds] it lights a spot around the point. */
+    fun cursorTo(x: Float, y: Float, press: Boolean = false, bounds: Rect? = null) = main.post { canvasView.focus(x, y, press, bounds) }
+    /** A band of light that crosses the screen with a swipe. */
+    fun sweep(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long) = main.post { canvasView.sweep(x1, y1, x2, y2, ms) }
     fun mark(x: Float, y: Float, label: String?) = main.post { canvasView.mark(x, y, label) }
     fun box(rect: Rect, label: String?) = main.post { canvasView.box(rect, label) }
     fun arrow(x1: Float, y1: Float, x2: Float, y2: Float, label: String?) = main.post { canvasView.arrow(x1, y1, x2, y2, label) }
@@ -643,35 +643,17 @@ class Overlay(private val svc: AgentService) {
     private data class ArrowMark(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val label: String?)
     private data class BoxMark(val rect: Rect, val label: String?)
     private data class InkMark(val path: Path, val color: Int, val widthPx: Float)
-    private data class Sparkle(val x: Float, val y: Float, val dx: Float, val dy: Float, val color: Int, val bornAt: Long)
 
     private inner class CanvasView(context: Context) : View(context) {
-        private var cx = -1f; private var cy = -1f
-        private var cursorAlpha = 0f
-        private var cursorScale = 1f
-        private var cursorTilt = 0f
-        private var lastMove = 0L
-        private val cursorBitmap: Bitmap? = runCatching {
-            BitmapFactory.decodeResource(context.resources, R.drawable.ic_cursor_glider)
-        }.getOrNull()
-        private val cursorW = dp(CURSOR_W_DP)
-        private val cursorH = dp(CURSOR_W_DP * CURSOR_ASPECT)
-        private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        private val cursorShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                cursorW * 0.46f,
-                cursorH * 0.56f,
-                cursorW * 0.42f,
-                intArrayOf(0x2E3A2E6E, 0x143A2E6E, 0x003A2E6E),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        }
-        private val cursorDest = RectF()
-        private val sparklePath = Path()
-        private val trail = ArrayList<Triple<Float, Float, Long>>()
-        private val sparkles = ArrayList<Sparkle>()
-        private val ripples = ArrayList<Triple<Float, Float, Long>>()
+        private val focusRect = RectF()
+        private var focusAt = 0L
+        private var focusPress = false
+        private var sweepFrom = floatArrayOf(0f, 0f)
+        private var sweepTo = floatArrayOf(0f, 0f)
+        private var sweepAt = 0L
+        private var sweepMs = 0L
+        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        private val band = Paint()
         private val marks = ArrayList<Triple<Float, Float, String?>>()
         private val boxes = ArrayList<BoxMark>()
         private val arrows = ArrayList<ArrowMark>()
@@ -684,107 +666,87 @@ class Overlay(private val svc: AgentService) {
         private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = dp(15f) }
         private val offset = IntArray(2)
         private val pillAt = IntArray(2)
-        private var animator: ValueAnimator? = null
-        private var pressAnim: ValueAnimator? = null
-        private val fadeCursor = Runnable { invalidate() }
 
         fun reset() {
-            animator?.cancel(); pressAnim?.cancel(); removeCallbacks(fadeCursor)
-            cx = -1f; cursorAlpha = 0f; cursorScale = 1f; cursorTilt = 0f
-            trail.clear(); sparkles.clear(); ripples.clear(); marks.clear()
+            focusAt = 0L; sweepAt = 0L; marks.clear()
             boxes.clear(); arrows.clear(); inks.clear(); bubbleText = null
         }
 
-        fun flyTo(x: Float, y: Float, press: Boolean) {
-            animator?.cancel()
-            removeCallbacks(fadeCursor)
-            val hadPos = cx >= 0f
-            if (!hadPos) { cx = x; cy = y }
-            val sx = cx; val sy = cy
-            val dx = x - sx; val dy = y - sy
-            val dist = hypot(dx, dy)
-            val peakTilt = if (dist > dp(14f)) ((dx / dist) * 10f - (dy / dist) * 4f).coerceIn(-12f, 12f) else 0f
-            cursorAlpha = 1f
-            lastMove = SystemClock.uptimeMillis()
-            if (hadPos && dist > dp(10f)) {
-                recordTrail(sx, sy, lastMove)
+        fun focus(x: Float, y: Float, press: Boolean, bounds: Rect?) {
+            if (bounds != null && !bounds.isEmpty && bounds.height() < dp(220f)) {
+                focusRect.set(bounds)
+                focusRect.inset(-dp(6f), -dp(6f))
+            } else {
+                focusRect.set(x - dp(34f), y - dp(34f), x + dp(34f), y + dp(34f))
             }
-            animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 140
-                interpolator = DecelerateInterpolator()
-                addUpdateListener {
-                    val f = it.animatedFraction
-                    cx = sx + dx * f
-                    cy = sy + dy * f
-                    cursorTilt = peakTilt * sin(f * Math.PI).toFloat()
-                    if (hadPos && dist > dp(10f)) recordTrail(cx, cy, SystemClock.uptimeMillis())
-                    invalidate()
-                }
-                start()
-            }
-            if (press) {
-                pressAnim?.cancel()
-                pressAnim = ValueAnimator.ofFloat(0.78f, 1.0f).apply {
-                    duration = 200
-                    interpolator = android.view.animation.OvershootInterpolator(2.3f)
-                    addUpdateListener { cursorScale = it.animatedValue as Float; invalidate() }
-                    start()
-                }
-                spawnSparkles(x, y, lastMove)
-            }
-            postDelayed(fadeCursor, CURSOR_IDLE_MS + 30L)
+            focusPress = press
+            focusAt = SystemClock.uptimeMillis()
+            invalidate()
         }
 
-        private fun recordTrail(x: Float, y: Float, now: Long) {
-            val fx = if (width > 0 && x + cursorW > width - dp(4f)) -1f else 1f
-            val nearBottom = height > 0 && y + cursorH > height - dp(4f)
-            val tx = x + fx * cursorW * (if (nearBottom) 0.58f else 0.56f)
-            val ty = y + cursorH * (if (nearBottom) -0.34f else 0.58f)
-            val prev = trail.lastOrNull()
-            if (prev == null || hypot(tx - prev.first, ty - prev.second) >= dp(5f)) {
-                trail += Triple(tx, ty, now)
-                while (trail.size > 12) trail.removeAt(0)
+        fun sweep(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long) {
+            sweepFrom = floatArrayOf(x1, y1); sweepTo = floatArrayOf(x2, y2)
+            sweepMs = ms.coerceAtLeast(260L)
+            sweepAt = SystemClock.uptimeMillis()
+            invalidate()
+        }
+
+        /** Returns true while the light still moves. */
+        private fun drawSweep(canvas: Canvas, now: Long): Boolean {
+            if (sweepAt == 0L) return false
+            val age = now - sweepAt
+            if (age > sweepMs + SWEEP_FADE_MS) { sweepAt = 0L; return false }
+            val k = (age / sweepMs.toFloat()).coerceIn(0f, 1f)
+            val eased = if (k < .5f) 4 * k * k * k else 1 - (-2 * k + 2).let { it * it * it } / 2
+            val dx = sweepTo[0] - sweepFrom[0]; val dy = sweepTo[1] - sweepFrom[1]
+            val vertical = abs(dy) >= abs(dx)
+            val back = if (vertical) (if (dy <= 0) 1f else -1f) else (if (dx <= 0) 1f else -1f)
+            val head = if (vertical) sweepFrom[1] + dy * eased else sweepFrom[0] + dx * eased
+            val start = head - back * dp(56f); val end = head + back * dp(130f)
+            val colors = intArrayOf(0x0000F5A0, 0xAA00F5A0.toInt(), 0x7700D9F5, 0x447B61FF, 0x007B61FF)
+            val stops = floatArrayOf(0f, .3f, .55f, .8f, 1f)
+            band.shader = if (vertical) LinearGradient(0f, start, 0f, end, colors, stops, Shader.TileMode.CLAMP)
+                else LinearGradient(start, 0f, end, 0f, colors, stops, Shader.TileMode.CLAMP)
+            val fade = if (age <= sweepMs) 1f else 1f - (age - sweepMs) / SWEEP_FADE_MS.toFloat()
+            band.alpha = (255 * fade).toInt().coerceIn(0, 255)
+            val low = minOf(start, end); val high = maxOf(start, end)
+            val screenW = offset[0] + width.toFloat(); val screenH = offset[1] + height.toFloat()
+            if (vertical) canvas.drawRect(0f, low, screenW, high, band) else canvas.drawRect(low, 0f, high, screenH, band)
+            fill.color = 0xFF00F5A0.toInt(); fill.alpha = (235 * fade).toInt()
+            fill.setShadowLayer(dp(10f), 0f, 0f, 0xFF00F5A0.toInt())
+            if (vertical) canvas.drawRect(screenW * .1f, head - dp(1f), screenW * .9f, head + dp(1f), fill)
+            else canvas.drawRect(head - dp(1f), screenH * .1f, head + dp(1f), screenH * .9f, fill)
+            fill.clearShadowLayer(); fill.alpha = 255
+            return true
+        }
+
+        /** The element lights up with a turning rim, and gives way when it is pressed. */
+        private fun drawFocus(canvas: Canvas, now: Long): Boolean {
+            if (focusAt == 0L) return false
+            val age = now - focusAt
+            if (age > FOCUS_MS) { focusAt = 0L; return false }
+            val alpha = minOf(1f, age / 120f, (FOCUS_MS - age) / 260f).coerceIn(0f, 1f)
+            val press = if (focusPress && age < 420) sin(age / 420.0 * Math.PI).toFloat() else 0f
+            val rect = RectF(focusRect)
+            rect.inset(rect.width() * .04f * press, rect.height() * .04f * press)
+            val corner = minOf(dp(26f), rect.height() / 2)
+            val sweep = SweepGradient(rect.centerX(), rect.centerY(), AURORA, null)
+            sweep.setLocalMatrix(Matrix().apply { setRotate(age * .23f, rect.centerX(), rect.centerY()) })
+            glow.shader = sweep
+            glow.alpha = (255 * alpha).toInt()
+            glow.strokeWidth = dp(3f) + dp(5f) * press
+            glow.setShadowLayer(dp(12f) + dp(18f) * press, 0f, 0f, Color.argb((230 * alpha).toInt(), 0, 217, 245))
+            canvas.drawRoundRect(rect, corner, corner, glow)
+            glow.clearShadowLayer(); glow.shader = null
+            if (focusPress && age in 150L..750L) {
+                val q = (age - 150) / 600f
+                val out = RectF(focusRect); out.inset(-dp(40f) * q, -dp(30f) * q)
+                glow.color = 0xFF00F5A0.toInt(); glow.alpha = (220 * (1 - q)).toInt(); glow.strokeWidth = dp(2f)
+                canvas.drawRoundRect(out, corner + dp(24f) * q, corner + dp(24f) * q, glow)
             }
+            return true
         }
 
-        private fun spawnSparkles(x: Float, y: Float, now: Long) {
-            val spread = dp(20f)
-            val colors = intArrayOf(0xFFFBBF24.toInt(), DivePalette.SKY_CYAN, DivePalette.CORAL, Color.WHITE)
-            val angles = doubleArrayOf(-2.45, -1.35, -0.35, 2.35)
-            for (i in angles.indices) {
-                val r = spread * (0.85f + (i % 2) * 0.3f)
-                sparkles += Sparkle(
-                    x = x,
-                    y = y,
-                    dx = (cos(angles[i]) * r).toFloat(),
-                    dy = (sin(angles[i]) * r).toFloat(),
-                    color = colors[i],
-                    bornAt = now,
-                )
-            }
-            while (sparkles.size > 16) sparkles.removeAt(0)
-        }
-
-        private fun drawSparkle(canvas: Canvas, x: Float, y: Float, r: Float, color: Int, alpha: Int) {
-            val inner = r * 0.32f
-            sparklePath.reset()
-            sparklePath.moveTo(x, y - r)
-            sparklePath.lineTo(x + inner, y - inner)
-            sparklePath.lineTo(x + r, y)
-            sparklePath.lineTo(x + inner, y + inner)
-            sparklePath.lineTo(x, y + r)
-            sparklePath.lineTo(x - inner, y + inner)
-            sparklePath.lineTo(x - r, y)
-            sparklePath.lineTo(x - inner, y - inner)
-            sparklePath.close()
-            stroke.color = Color.argb((alpha * 0.7f).toInt(), 58, 46, 110)
-            stroke.strokeWidth = dp(1.8f)
-            canvas.drawPath(sparklePath, stroke)
-            fill.color = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
-            canvas.drawPath(sparklePath, fill)
-        }
-
-        fun ripple(x: Float, y: Float) { ripples += Triple(x, y, SystemClock.uptimeMillis()); invalidate() }
         fun mark(x: Float, y: Float, label: String?) { marks += Triple(x, y, label); invalidate() }
         fun box(rect: Rect, label: String?) { boxes += BoxMark(Rect(rect), label); invalidate() }
         fun arrow(x1: Float, y1: Float, x2: Float, y2: Float, label: String?) { arrows += ArrowMark(x1, y1, x2, y2, label); invalidate() }
@@ -868,142 +830,51 @@ class Overlay(private val svc: AgentService) {
                 m.third?.takeIf { it.isNotBlank() }?.let { pillLabel(canvas, it, m.first, m.second + dp(52f)) }
             }
 
-            // 5. Dual-Ring Tap Ripples (pointer ripples)
-            ripples.removeAll { now - it.third > 360 }
-            for (r in ripples) {
-                val t = (now - r.third) / 360f
-                val rad = dp(10f) + dp(32f) * t
-                val alpha = (220 * (1f - t)).toInt()
-                stroke.color = Color.argb(alpha, 58, 46, 110); stroke.strokeWidth = dp(5f)
-                canvas.drawCircle(r.first, r.second, rad, stroke)
-                stroke.color = Color.argb(alpha, 255, 255, 255); stroke.strokeWidth = dp(2.8f)
-                canvas.drawCircle(r.first, r.second, rad, stroke)
-                again = true
-            }
+            // 5. The screen reacts: a light band for a swipe, a lit element for a tap.
+            if (drawSweep(canvas, now)) again = true
+            if (drawFocus(canvas, now)) again = true
 
-            // 6. Cute TaroDive Glass Glider Cursor + Soft Contrail Ribbon + Tap Sparkles
-            trail.removeAll { now - it.third > 240 }
-            if (trail.size >= 2) {
-                for (i in 1 until trail.size) {
-                    val p0 = trail[i - 1]
-                    val p1 = trail[i]
-                    val age = ((now - p1.third) / 240f).coerceIn(0f, 1f)
-                    val progress = i / trail.size.toFloat()
-                    val a = ((1f - age) * progress * 155f).toInt()
-                    if (a > 4) {
-                        val w = dp(1.5f + 3.5f * progress * (1f - age))
-                        stroke.color = Color.argb(a, 110, 85, 201)
-                        stroke.strokeWidth = w + dp(2f)
-                        canvas.drawLine(p0.first, p0.second, p1.first, p1.second, stroke)
-                        stroke.color = Color.argb((a * 1.15f).toInt().coerceAtMost(215), 255, 255, 255)
-                        stroke.strokeWidth = w
-                        canvas.drawLine(p0.first, p0.second, p1.first, p1.second, stroke)
-                    }
-                }
-                again = true
+            // 7. The living drop, and the words that come out of it.
+            var dropTop = height * 0.55f
+            var status = ""
+            if (shown && pill.width > 0) {
+                pill.getLocationOnScreen(pillAt)
+                dropTop = pillAt[1].toFloat()
+                pill.drawInto(canvas, pillAt[0].toFloat(), dropTop)
+                status = pill.statusText()
             }
-
-            sparkles.removeAll { now - it.bornAt > 340 }
-            for (s in sparkles) {
-                val t = ((now - s.bornAt) / 340f).coerceIn(0f, 1f)
-                val easeOut = 1f - (1f - t) * (1f - t)
-                val sx = s.x + s.dx * easeOut
-                val sy = s.y + s.dy * easeOut
-                val r = dp(5.5f) * sin(t * Math.PI).toFloat().coerceAtLeast(0f)
-                val alpha = ((1f - t) * 240f).toInt()
-                if (r > 0.5f && alpha > 6) drawSparkle(canvas, sx, sy, r, s.color, alpha)
-                again = true
-            }
-
-            if (cx >= 0 && cursorAlpha > 0f) {
-                if (now - lastMove > CURSOR_IDLE_MS) cursorAlpha = (cursorAlpha - 0.05f).coerceAtLeast(0f)
-                val flipX = if (cx + cursorW > width - dp(4f)) -1f else 1f
-                val bottomDive = if (cy + cursorH > height - dp(4f)) -75f else 0f
-                val a = (255 * cursorAlpha).toInt()
-                val bmp = cursorBitmap
-                canvas.save()
-                canvas.translate(cx, cy)
-                if (bmp != null) {
-                    canvas.scale(flipX * cursorScale, cursorScale)
-                    canvas.rotate(bottomDive + cursorTilt * flipX)
-                    cursorShadowPaint.alpha = a
-                    canvas.drawCircle(cursorW * 0.46f, cursorH * 0.56f, cursorW * 0.42f, cursorShadowPaint)
-                    cursorDest.set(
-                        -cursorW * CURSOR_TIP_X,
-                        -cursorH * CURSOR_TIP_Y,
-                        cursorW * (1f - CURSOR_TIP_X),
-                        cursorH * (1f - CURSOR_TIP_Y),
-                    )
-                    cursorPaint.alpha = a
-                    canvas.drawBitmap(bmp, null, cursorDest, cursorPaint)
-                } else {
-                    val flipY = if (cy + dp(36f) > height) -1f else 1f
-                    canvas.scale(flipX * cursorScale, flipY * cursorScale)
-                    val ptr = Path().apply {
-                        moveTo(0f, 0f)
-                        lineTo(0f, dp(24f))
-                        lineTo(dp(6.5f), dp(18.5f))
-                        lineTo(dp(11.5f), dp(27f))
-                        lineTo(dp(15.5f), dp(25f))
-                        lineTo(dp(10.5f), dp(16.5f))
-                        lineTo(dp(18.5f), dp(16.5f))
-                        close()
-                    }
-                    stroke.color = Color.argb(a, 58, 46, 110); stroke.strokeWidth = dp(3.5f)
-                    canvas.drawPath(ptr, stroke)
-                    fill.color = Color.argb(a, 110, 85, 201)
-                    canvas.drawPath(ptr, fill)
-                    stroke.color = Color.argb(a, 255, 255, 255); stroke.strokeWidth = dp(1.6f)
-                    canvas.drawPath(ptr, stroke)
-                }
-                canvas.restore()
-                if (now - lastMove > CURSOR_IDLE_MS && cursorAlpha > 0f) again = true
-            }
-
-            // 7. Live Transcript / Status Bubble
-            val b = bubbleText
-            if (b != null && now < bubbleUntil) {
-                val maxW = (width * 0.86f).toInt()
-                text.color = if (bubbleUser) DivePalette.DETAIL else DivePalette.INK
+            val spoken = bubbleText?.takeIf { now < bubbleUntil }
+            val b = spoken ?: status.takeIf { it.isNotEmpty() }
+            if (b != null) {
+                val left = dp(if (shown) 88f else 16f)
+                val padX = dp(16f); val padY = dp(12f)
+                val maxW = (width - left - dp(20f) - padX * 2).toInt().coerceAtLeast(1)
+                text.color = Color.WHITE
+                text.textSize = dp(16f)
                 val layout = StaticLayout.Builder.obtain(b, 0, b.length, text, maxW)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(4)
+                    .setLineSpacing(0f, 1.15f)
                     .setEllipsize(TextUtils.TruncateAt.END).build()
                 var lw = 0f
                 for (i in 0 until layout.lineCount) lw = maxOf(lw, layout.getLineWidth(i))
-                val pad = dp(14f)
-                val boxW = lw + pad * 2
-                val boxH = layout.height + pad * 2
-                var right = width - dp(10f)
-                var top = height * 0.62f - boxH - dp(10f)
-                if (shown && pill.width > 0) {
-                    pill.getLocationOnScreen(pillAt)
-                    right = (pillAt[0] + pill.width).toFloat()
-                    top = pillAt[1] - boxH - dp(10f)
-                    if (top < dp(40f)) top = pillAt[1] + dp(PILL_H) + dp(10f)
-                }
-                val left = (right - boxW).coerceAtLeast(dp(8f))
-                val bubble = RectF(left, top, left + boxW, top + boxH)
-                fill.setShadowLayer(dp(10f), 0f, dp(3f), 0x59000000)
-                fill.shader = LinearGradient(bubble.left, bubble.top, bubble.right, bubble.bottom,
-                    DivePalette.GLASS, null, Shader.TileMode.CLAMP)
-                fill.color = Color.BLACK
-                canvas.drawRoundRect(bubble, dp(22f), dp(22f), fill)
+                val boxH = layout.height + padY * 2
+                val top = (dropTop + dp(DROP_H) / 2 - boxH / 2).coerceIn(dp(40f), (height - boxH - dp(20f)).coerceAtLeast(dp(40f)))
+                val box = RectF(left, top, left + lw + padX * 2, top + boxH)
+                val r = dp(26f); val tail = dp(8f)
+                val shape = Path().apply { addRoundRect(box, floatArrayOf(r, r, r, r, r, r, tail, tail), Path.Direction.CW) }
+                fill.color = 0xE616123C.toInt()
+                fill.setShadowLayer(dp(12f), 0f, dp(4f), 0x66140A3C)
+                canvas.drawPath(shape, fill)
                 fill.clearShadowLayer()
-                fill.shader = null
-                stroke.color = if (bubbleUser) 0xCC7FE4F2.toInt() else 0x99B79CFF.toInt()
-                stroke.strokeWidth = dp(1.2f)
-                canvas.drawRoundRect(bubble, dp(22f), dp(22f), stroke)
+                stroke.color = 0x66FFFFFF; stroke.strokeWidth = dp(1f)
+                canvas.drawPath(shape, stroke)
                 canvas.save()
-                canvas.translate(left + pad - (maxW - lw).let { if (layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT) it else 0f }, top + pad)
+                val shift = if (layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT) maxW - lw else 0f
+                canvas.translate(left + padX - shift, top + padY)
                 layout.draw(canvas)
                 canvas.restore()
-                postInvalidateDelayed(bubbleUntil - now)
-            }
-
-            // 8. Smooth Status Capsule Pill (drawn in fixed full-screen layer -> zero resize jump!)
-            if (shown && pill.width > 0) {
-                pill.getLocationOnScreen(pillAt)
-                pill.drawInto(canvas, (pillAt[0] + pill.width).toFloat(), pillAt[1].toFloat())
+                text.textSize = dp(15f)
+                if (spoken != null) postInvalidateDelayed(bubbleUntil - now)
             }
             if (again) postInvalidateOnAnimation()
         }
@@ -1029,17 +900,12 @@ class Overlay(private val svc: AgentService) {
         var target = 0f
         private var level = 0f
         private var from = AgentState.IDLE
-        private var fromText = ""
-        private var fromW = 0f
-        private var toW = 0f
-        private var t0 = 0L
         private var tState = 0L
         private var fromColor = AgentState.IDLE.color
         private val evaluator = ArgbEvaluator()
         private val ease = DecelerateInterpolator(1.6f)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2.4f); strokeCap = Paint.Cap.ROUND }
-        private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = dp(13.5f); isFakeBoldText = true; textAlign = Paint.Align.RIGHT }
         private var downX = 0f; private var downY = 0f; private var startY = 0; private var downAt = 0L
         private var dragged = false; private var swipedLeft = false
         private val longPress = Runnable { if (!dragged && !swipedLeft) svc.endSession("pill long press") }
@@ -1050,22 +916,19 @@ class Overlay(private val svc: AgentService) {
             if (base.isEmpty()) return ""
             return d?.let { "$base · $it" } ?: base
         }
-        private fun widthOf(text: String) = if (text.isEmpty()) dp(PILL_H) else dp(PILL_H) + dp(8f) + label.measureText(text) + dp(16f)
+        /** What the bubble says about the state. Quiet states say nothing. */
+        fun statusText(): String =
+            if (state == AgentState.IDLE || state == AgentState.WAKE || state == AgentState.DONE) "" else textOf(state, detail)
 
         fun show(st: AgentState, d: String?) {
-            val newText = textOf(st, d)
-            if (st == state && newText == textOf(state, detail)) return
-            val now = SystemClock.uptimeMillis()
+            val kept = if (st == AgentState.ACTING || st == AgentState.RECORDING) d else null
+            if (st == state && kept == detail) return
             if (st != state) {
                 fromColor = evaluator.evaluate(ease.getInterpolation(progress(tState)), fromColor, state.color) as Int
                 from = state
-                tState = now
+                tState = SystemClock.uptimeMillis()
             }
-            fromW = if (toW == 0f) widthOf(newText) else fromW + (toW - fromW) * ease.getInterpolation(progress(t0))
-            fromText = textOf(state, detail)
-            state = st; detail = if (st == AgentState.ACTING || st == AgentState.RECORDING) d else null
-            toW = widthOf(newText)
-            t0 = now
+            state = st; detail = kept
             canvasView.postInvalidateOnAnimation()
         }
 
@@ -1074,83 +937,76 @@ class Overlay(private val svc: AgentService) {
             canvasView.invalidate()
         }
 
-        private fun progress(start: Long = t0) = if (start == 0L) 1f else ((SystemClock.uptimeMillis() - start) / ANIM_MS.toFloat()).coerceIn(0f, 1f)
+        private fun progress(start: Long = tState) = if (start == 0L) 1f else ((SystemClock.uptimeMillis() - start) / ANIM_MS.toFloat()).coerceIn(0f, 1f)
 
-        fun drawInto(canvas: Canvas, right: Float, top: Float) {
-            if (toW == 0f) { toW = widthOf(textOf(state, detail)); fromW = toW }
-            val raw = progress()
-            val e = ease.getInterpolation(raw)
+        /** The eight corner radii of the drop, as parts of its size. The three shapes follow each other. */
+        private val shapes = arrayOf(
+            floatArrayOf(.58f, .52f, .42f, .48f, .45f, .52f, .55f, .48f),
+            floatArrayOf(.40f, .45f, .60f, .60f, .62f, .40f, .38f, .55f),
+            floatArrayOf(.55f, .62f, .45f, .42f, .38f, .58f, .62f, .38f),
+        )
+        private val blob = Path()
+        private val radii = FloatArray(8)
+
+        fun drawInto(canvas: Canvas, x: Float, y: Float) {
+            val now = SystemClock.uptimeMillis()
+            val active = state != AgentState.IDLE && state != AgentState.DONE && state != AgentState.WAKE
             val es = ease.getInterpolation(progress(tState))
-            val h = dp(PILL_H); val w = right
-            canvas.save()
-            canvas.translate(0f, top)
-            val capW = fromW + (toW - fromW) * e
-            val left = w - capW
             val color = evaluator.evaluate(es, fromColor, state.color) as Int
             level += (target - level) * 0.25f
+            val grow = 1f + (if (active) level * .12f else 0f)
+            val w = dp(96f) * grow; val h = dp(104f) * grow
+            val body = RectF(x + dp(10f) - w / 2, y + dp(DROP_H) / 2 - h / 2, x + dp(10f) + w / 2, y + dp(DROP_H) / 2 + h / 2)
 
-            if (state != AgentState.IDLE && state != AgentState.DONE) {
-                val pulse = .75f + .25f * sin(SystemClock.uptimeMillis() / 420.0).toFloat()
-                for (i in 3 downTo 1) {
-                    val grow = dp(3.5f * i)
-                    paint.color = color; paint.alpha = ((34 - i * 8) * pulse).toInt()
-                    canvas.drawRoundRect(RectF(left - grow, -grow, w + grow, h + grow), h / 2 + grow, h / 2 + grow, paint)
-                }
-            }
-            val active = state != AgentState.IDLE && state != AgentState.DONE
-            val body = RectF(left, 0f, w, h)
-            paint.color = Color.BLACK
-            paint.setShadowLayer(dp(10f), 0f, dp(3f), (color and 0x00FFFFFF) or 0x66000000)
-            paint.shader = LinearGradient(left, 0f, w, h, DivePalette.GLASS, floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawRoundRect(body, h / 2, h / 2, paint)
+            val phase = if (active) (now % 6000) / 2000f else 0f
+            val a = shapes[phase.toInt() % 3]; val b = shapes[(phase.toInt() + 1) % 3]
+            val m = (phase - phase.toInt()).let { it * it * (3 - 2 * it) }
+            for (i in 0 until 8) radii[i] = (a[i] + (b[i] - a[i]) * m) * (if (i % 2 == 0) w else h)
+            blob.reset()
+            blob.addRoundRect(body, radii, Path.Direction.CW)
+
+            paint.color = 0xB34B3C9E.toInt()
+            paint.setShadowLayer(dp(16f), 0f, dp(6f), 0x801E0A50.toInt())
+            canvas.drawPath(blob, paint)
             paint.clearShadowLayer()
-            // A soft reflection on the upper half.
-            paint.shader = LinearGradient(0f, 0f, 0f, h * 0.55f, 0x59FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
-            canvas.drawRoundRect(RectF(left + dp(5f), dp(2f), w - dp(5f), h * 0.55f), h / 2, h / 2, paint)
-            // A rim of light that turns while the assistant is active.
-            val turn = if (active) (SystemClock.uptimeMillis() % 3600) / 10f else 0f
-            val sweep = SweepGradient(body.centerX(), body.centerY(),
-                intArrayOf(color, 0xFF7FE4F2.toInt(), 0x55FFFFFF, 0xFFB79CFF.toInt(), color), null)
-            sweep.setLocalMatrix(Matrix().apply { setRotate(turn, body.centerX(), body.centerY()) })
-            ring.shader = sweep
-            ring.alpha = 255; ring.strokeWidth = dp(1.6f)
-            canvas.drawRoundRect(RectF(left + dp(0.8f), dp(0.8f), w - dp(0.8f), h - dp(0.8f)), h / 2, h / 2, ring)
-            ring.shader = null
+            // Glass: white light, violet, then cyan, at 150 degrees.
+            paint.color = Color.BLACK
+            paint.shader = LinearGradient(body.left, body.top, body.right, body.bottom,
+                intArrayOf(0xB3FFFFFF.toInt(), 0x739678FF, 0x8C50DCF0.toInt()), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawPath(blob, paint)
+            paint.shader = RadialGradient(body.centerX(), body.centerY(), maxOf(w, h) / 2,
+                intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0xA6FFFFFF.toInt()), floatArrayOf(0f, .62f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawPath(blob, paint)
             paint.shader = null
-            ring.color = Color.WHITE
+            if (active) { ring.color = color; ring.alpha = 200; ring.strokeWidth = dp(2f); canvas.drawPath(blob, ring); ring.alpha = 255 }
 
-            val cx = w - h / 2; val cy = h / 2
-            paint.color = color
-            paint.shader = RadialGradient(cx - dp(5f), cy - dp(7f), h * 0.62f,
-                intArrayOf(ColorUtilsLite.light(color), color), null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, h / 2 - dp(5f), paint)
-            paint.shader = null
-            if (es < 1f && from != state) drawIcon(canvas, from, cx, cy, ((1f - es) * 255).toInt())
-            drawIcon(canvas, state, cx, cy, if (from == state) 255 else (es * 255).toInt())
-
-            if (capW > h + dp(4f)) {
-                val tx = w - h - dp(2f)
-                label.color = DivePalette.INK
-                val fm = label.fontMetrics
-                val ty = cy - (fm.ascent + fm.descent) / 2
-                canvas.save()
-                canvas.clipRect(left + dp(12f), 0f, tx + dp(1f), h)
-                if (raw < 0.5f && fromText.isNotEmpty()) {
-                    label.alpha = ((1f - raw * 2f) * 255).toInt()
-                    canvas.drawText(fromText, tx, ty, label)
+            val cx = x + dp(24f); val cy = y + dp(DROP_H) / 2
+            if (state == AgentState.LISTENING || state == AgentState.HEARING || state == AgentState.FOLLOW_UP) {
+                val heights = floatArrayOf(26f, 38f, 22f)
+                paint.color = Color.WHITE
+                for (i in 0..2) {
+                    val beat = .35f + .65f * abs(sin((now + i * 200) / 286.0)).toFloat()
+                    val half = dp(heights[i]) * (beat + level * .3f).coerceAtMost(1.1f) / 2
+                    val bx = cx + (i - 1) * dp(10f)
+                    canvas.drawRoundRect(RectF(bx - dp(2.5f), cy - half, bx + dp(2.5f), cy + half), dp(3f), dp(3f), paint)
                 }
-                val cur = textOf(state, detail)
-                if (cur.isNotEmpty()) {
-                    label.alpha = (((raw - 0.35f) / 0.65f).coerceIn(0f, 1f) * 255).toInt()
-                    canvas.drawText(cur, tx, ty, label)
-                }
-                label.alpha = 255
-                canvas.restore()
+            } else {
+                if (es < 1f && from != state) drawIcon(canvas, from, cx, cy, ((1f - es) * 255).toInt())
+                drawIcon(canvas, state, cx, cy, if (from == state) 255 else (es * 255).toInt())
             }
 
-            canvas.restore()
-            if (raw < 1f || progress(tState) < 1f || (state != AgentState.IDLE && state != AgentState.DONE))
-                canvasView.postInvalidateOnAnimation()
+            if (active) {
+                // The small drop that leaves the big one and comes back.
+                val t = (1 - cos((now % 2400) / 2400.0 * 2 * Math.PI).toFloat()) / 2
+                val rad = dp(12f) * (1f - .2f * t)
+                val dx = x + dp(70f) + dp(7f) * t
+                paint.color = 0x99B9A8FF.toInt()
+                canvas.drawCircle(dx, cy + dp(16f), rad, paint)
+                ring.color = 0xCCFFFFFF.toInt(); ring.strokeWidth = dp(1.4f)
+                canvas.drawCircle(dx, cy + dp(16f), rad - dp(1f), ring)
+            }
+            paint.alpha = 255; ring.alpha = 255
+            if (active || progress(tState) < 1f) canvasView.postInvalidateOnAnimation()
         }
 
         private fun drawIcon(canvas: Canvas, st: AgentState, cx: Float, cy: Float, alpha: Int) {
@@ -1232,7 +1088,7 @@ class Overlay(private val svc: AgentService) {
                     postDelayed(longPress, 950)
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = downX - e.rawX
+                    val dx = e.rawX - downX
                     val dy = abs(e.rawY - downY)
                     if (!dragged && dx > dp(34f) && dx > dy * 1.4f) {
                         swipedLeft = true
@@ -1262,17 +1118,12 @@ class Overlay(private val svc: AgentService) {
 
     private companion object {
         const val PILL_H = 44f
+        const val DROP_W = 62f
+        const val DROP_H = 112f
+        const val SWEEP_FADE_MS = 450L
+        const val FOCUS_MS = 1100L
+        val AURORA = intArrayOf(0xFF00F5A0.toInt(), 0xFF00D9F5.toInt(), 0xFF7B61FF.toInt(), 0xFF00D9F5.toInt(), 0xFF00F5A0.toInt())
         const val ANIM_MS = 240L
         const val MIN_DWELL_MS = 280L
-        const val CURSOR_W_DP = 40f
-        const val CURSOR_ASPECT = 1f
-        const val CURSOR_TIP_X = 0.0430f
-        const val CURSOR_TIP_Y = 0.0234f
-        const val CURSOR_IDLE_MS = 4500L
     }
-}
-
-private object ColorUtilsLite {
-    /** The colour mixed half with white. */
-    fun light(c: Int): Int = Color.rgb((Color.red(c) + 255) / 2, (Color.green(c) + 255) / 2, (Color.blue(c) + 255) / 2)
 }

@@ -617,12 +617,11 @@ class MainActivity : Activity() {
 
         settingsPage.addView(sectionLabel(getString(R.string.section_about)), lp(top = 18, bottom = 8))
         val aboutCard = card()
-        aboutCard.addView(mutedText(getString(R.string.about_phonedive_credit)), lp(bottom = 8))
-        aboutCard.addView(setupLink(getString(R.string.about_phonedive_author_link)) {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://omartamimi.com")))
-        }, lp(bottom = 4))
-        aboutCard.addView(setupLink(getString(R.string.about_phonedive_repo_link)) {
+        aboutCard.addView(setupLink("PhoneDive") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tamtom/phonedive")))
+        })
+        aboutCard.addView(setupLink("TaroDive") {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.REPO_URL)))
         })
         settingsPage.addView(aboutCard, lp(bottom = 8))
 
@@ -1220,9 +1219,44 @@ class MainActivity : Activity() {
         }, lp(bottom = 8))
     }
 
-    /** TaroDive fork: vendor update polling is disabled; updates are installed by the owner. */
+    /** Looks for a newer release. Without [asked], at most once in a few hours. */
     private fun checkForUpdate(asked: Boolean = false) {
-        if (asked) Toast.makeText(this, "TaroDive updates are managed by you.", Toast.LENGTH_LONG).show()
+        val now = System.currentTimeMillis()
+        if (!asked && now - prefs.updateCheckedAt < Updates.CHECK_EVERY_MS) return
+        if (asked) Toast.makeText(this, R.string.update_checking, Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val latest = Updates.latest()
+            if (latest == null) {
+                if (asked) Toast.makeText(this@MainActivity, R.string.update_no_answer, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            prefs.updateCheckedAt = now
+            prefs.latestVersion = latest
+            if (asked) {
+                prefs.laterVersion = ""
+                if (Updates.isNewer(latest, BuildConfig.VERSION_NAME)) installUpdate()
+                else Toast.makeText(this@MainActivity, R.string.update_none, Toast.LENGTH_LONG).show()
+            }
+            renderUpdateCard()
+        }
+    }
+
+    private var installing = false
+
+    private fun installUpdate() {
+        if (!packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, R.string.update_allow_installs, Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        if (installing) return
+        installing = true
+        Toast.makeText(this, R.string.update_downloading, Toast.LENGTH_LONG).show()
+        scope.launch {
+            val ok = Updates.downloadAndInstall(applicationContext)
+            installing = false
+            if (!ok) Toast.makeText(this@MainActivity, R.string.update_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun renderUpdateCard() {
@@ -1239,7 +1273,7 @@ class MainActivity : Activity() {
             }, lp(bottom = 4))
             addView(setupDetail(getString(R.string.update_desc)), lp(bottom = 10))
             addView(pillButton(getString(R.string.update_button), accentBlue) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK_URL)))
+                installUpdate()
             })
             addView(setupLink(getString(R.string.btn_not_now)) { prefs.laterVersion = latest; renderUpdateCard() }, lp(top = 6))
         }, lp(bottom = 14))
