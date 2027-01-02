@@ -698,6 +698,7 @@ class Agent(private val svc: AgentService) {
                     val cmd = Grammar.parse(line) ?: continue
                     if (cmd.verb == "scroll") lastScroll = cmd.raw
                     if (cmd.verb == "clear") { svc.overlay.clearMarks(); continue }
+                    svc.overlay.detail(step(cmd, obs))
                     val out = svc.executor.run(cmd, obs)
                     log("instant ${cmd.raw} -> ${out.note} in ${SystemClock.uptimeMillis() - t0} ms")
                     if (!out.ok) svc.overlay.agentText(out.note, 2500)
@@ -1321,9 +1322,25 @@ class Agent(private val svc: AgentService) {
             "back" -> return res.getString(R.string.step_back)
             "enter" -> return res.getString(R.string.step_enter)
             "home" -> return res.getString(R.string.step_home)
-            else -> return null
+            "recents" -> "Opening recent apps"
+            "notifications" -> "Opening notifications"
+            "quicksettings" -> "Opening quick settings"
+            "screenshot" -> "Taking a screenshot"
+            "url", "websearch" -> "Opening a web page"
+            "read_notifs" -> "Reading notifications"
+            "read_clip" -> "Reading clipboard"
+            "device_info" -> "Checking device information"
+            "list_apps" -> "Finding installed apps"
+            "timer" -> "Setting a timer"
+            "alarm" -> "Setting an alarm"
+            "point", "box", "arrow" -> "Highlighting an item"
+            "draw" -> "Drawing on the screen"
+            "wait" -> "Waiting"
+            "ignore", "done", "note", "answer", "ask", "confirm" -> "Finishing the current step"
+            else -> "Performing an action"
         }
-        return what?.let { res.getString(R.string.step_with_target_fmt, verb, it.take(16)) } ?: verb
+        val safeTarget = what?.takeIf { cmd.verb !in setOf("type", "type_enter", "replace", "set_clip", "sms", "whatsapp", "mail") }
+        return safeTarget?.let { res.getString(R.string.step_with_target_fmt, verb, it.take(22)) } ?: verb
     }
 
     private sealed interface ConfirmOutcome {
