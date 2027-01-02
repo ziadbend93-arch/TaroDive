@@ -1,0 +1,3 @@
+[submodule "TaroDive-Desktop/vendor/freefall"]
+	path = TaroDive-Desktop/vendor/freefall
+	url = https://github.com/walidboulanouar/freefall.git
